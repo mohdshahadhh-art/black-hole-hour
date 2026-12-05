@@ -110,11 +110,11 @@ const BLACK_HOLE_FRAG = /* glsl */ `
     float radial = length(src - uC);
     vec3 col = uBgColor * (1.0 - 0.08 * smoothstep(0.0, 0.85, radial));
 
-    // Soft atmospheric Sun glow on the LEFT side (fades as Sun becomes Black Hole)
+    // Soft realistic golden solar corona glow on the LEFT side (fades as Sun becomes Black Hole)
     vec2 sunLeft = vec2(-aspect * 0.34, 0.0);
     float sunDist = length(src - sunLeft);
-    float sunCorona = exp(-sunDist * 3.0) * 0.28 * (1.0 - uHole);
-    col += mix(violet, whiteHot, 0.55) * sunCorona;
+    float sunCorona = exp(-sunDist * 3.0) * 0.30 * (1.0 - uHole);
+    col += mix(vec3(1.0, 0.56, 0.14), vec3(1.0, 0.94, 0.78), 0.45) * sunCorona;
 
     if (uHole > 0.002) {
       vec2 dRaw = p - uC;

@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
-import { ArrowDown, Check, Minus, Plus } from "lucide-react";
+import { ArrowDown, Check, Minus, Plus, Volume2, VolumeX } from "lucide-react";
 import {
   CHOICES,
   COLORS,
@@ -15,6 +15,7 @@ import {
   stage,
   updateStageFromScroll,
 } from "@/lib/stage";
+import { clockAudio } from "@/lib/clockAudio";
 import { Navigation } from "./ui/Navigation";
 import { CustomCursor } from "./ui/CustomCursor";
 import { HalftoneOverlay } from "./ui/HalftoneOverlay";
@@ -54,6 +55,7 @@ export function Experience() {
 
   const [email, setEmail] = useState("");
   const [reserved, setReserved] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(false);
   const reserveCardRef = useRef<HTMLDivElement>(null);
 
   // Halftone & Color flood
@@ -360,6 +362,7 @@ export function Experience() {
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      clockAudio.unlock();
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
 
@@ -398,10 +401,18 @@ export function Experience() {
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
 
+    // Mechanical tick-tock interval on the last page (Reserve / 3D clock visible)
+    const tickInterval = setInterval(() => {
+      if (stage.p >= 0.85 && stage.clockVisible > 0.5 && !document.hidden) {
+        clockAudio.playTick();
+      }
+    }, 1000);
+
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
+      clearInterval(tickInterval);
       if (pointerTimeout) clearTimeout(pointerTimeout);
     };
   }, []);
@@ -995,7 +1006,28 @@ export function Experience() {
           className="min-h-screen max-w-[1560px] mx-auto px-5 md:px-10 pt-24 pb-14 flex flex-col justify-between"
         >
           <div className="w-full flex flex-col items-center">
-            <p className="mono-label mb-3 opacity-75">06 / Reserve</p>
+            <div className="flex items-center gap-4 mb-3">
+              <p className="mono-label opacity-75">06 / Reserve</p>
+              <button
+                type="button"
+                onClick={() => {
+                  clockAudio.unlock();
+                  const next = !soundMuted;
+                  setSoundMuted(next);
+                  clockAudio.setMuted(next);
+                  if (!next) clockAudio.playTick();
+                }}
+                aria-label={soundMuted ? "Unmute clock tick sound" : "Mute clock tick sound"}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#5E4BFF] bg-[#0D0B1A] text-[#F4F2FA] mono-label cursor-pointer hover:border-[#FF4D8D]"
+              >
+                {soundMuted ? (
+                  <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-[#FF4D8D]" aria-hidden="true" />
+                )}
+                <span>{soundMuted ? "Tick muted" : "Tick sound"}</span>
+              </button>
+            </div>
             <div
               data-slot="finish"
               aria-hidden="true"
