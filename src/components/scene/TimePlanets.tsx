@@ -246,9 +246,9 @@ export function TimePlanets() {
     const isPhone = stage.isPhone;
     const baseScale = isPhone ? 0.48 : 0.78;
 
-    // Sun sits on the LEFT side, glides smoothly toward center as it becomes the Black Hole
+    // Sun sits on the LEFT side, glides to the RIGHT side as it becomes the Black Hole
     const leftX = isPhone ? -2.1 : -4.6;
-    const holeX = isPhone ? 0 : -0.6;
+    const holeX = isPhone ? 0.35 : 1.15;
     const targetX = THREE.MathUtils.lerp(leftX, holeX, stage.sunCollapse);
     const targetY = isPhone ? 1.15 : 0.0;
 
