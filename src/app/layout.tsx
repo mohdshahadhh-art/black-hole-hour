@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import {
+  Syne,
   Instrument_Serif,
-  Manrope,
-  IBM_Plex_Mono,
+  Space_Grotesk,
+  Space_Mono,
   Bodoni_Moda,
 } from "next/font/google";
 import "./globals.css";
+
+const syne = Syne({
+  weight: ["600", "700", "800"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-syne",
+});
 
 const instrumentSerif = Instrument_Serif({
   weight: "400",
@@ -15,18 +23,18 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument-serif",
 });
 
-const manrope = Manrope({
-  weight: ["300", "400", "500"],
+const spaceGrotesk = Space_Grotesk({
+  weight: ["300", "400", "500", "600"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-manrope",
+  variable: "--font-space-grotesk",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500"],
+const spaceMono = Space_Mono({
+  weight: ["400", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-ibm-plex-mono",
+  variable: "--font-space-mono",
 });
 
 const bodoniModa = Bodoni_Moda({
@@ -50,7 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSerif.variable} ${manrope.variable} ${ibmPlexMono.variable} ${bodoniModa.variable}`}
+      className={`${syne.variable} ${instrumentSerif.variable} ${spaceGrotesk.variable} ${spaceMono.variable} ${bodoniModa.variable}`}
     >
       <body>
         <a href="#main-content" className="skip-link">

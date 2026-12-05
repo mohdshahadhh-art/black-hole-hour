@@ -97,9 +97,10 @@ export function Experience() {
         await Promise.race([
           Promise.all([
             document.fonts.load('500 38px "Bodoni Moda"'),
-            document.fonts.load('400 42px "Instrument Serif"'),
-            document.fonts.load('400 16px "Manrope"'),
-            document.fonts.load('400 12px "IBM Plex Mono"'),
+            document.fonts.load('700 48px "Syne"'),
+            document.fonts.load('italic 400 42px "Instrument Serif"'),
+            document.fonts.load('400 16px "Space Grotesk"'),
+            document.fonts.load('400 12px "Space Mono"'),
           ]),
           new Promise((res) => setTimeout(res, 1500)),
         ]);
@@ -602,52 +603,36 @@ export function Experience() {
       </aside>
 
       <main id="main-content" className="relative z-10">
-        {/* CHAPTER 1: OPENING (0 - 14.6%) */}
+        {/* CHAPTER 1: OPENING (0 - 14.6%) — compact bottom-left so Sun & planets stay clear */}
         <section
           id="opening"
-          className="min-h-[120vh] max-w-[1560px] mx-auto px-5 md:px-10 pt-28 pb-20 flex items-center"
+          className="min-h-[115vh] max-w-[1560px] mx-auto px-5 md:px-10 pt-24 pb-16 flex items-end"
         >
-          <div className="w-full grid grid-cols-1 lg:grid-cols-[61.8fr_38.2fr] gap-8 items-center">
-            {/* Phone scene slot on top */}
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-8 items-end">
             <div
               data-slot="clock"
               aria-hidden="true"
-              className="lg:order-2 h-[46svh] lg:h-[72vh] w-full pointer-events-none relative flex items-center justify-center"
-            >
-              <span
-                className="font-[family-name:var(--font-bodoni)] font-medium select-none pointer-events-none leading-none"
-                style={{
-                  fontSize: "clamp(12rem, 22vw, 24rem)",
-                  opacity: 0.07,
-                  color: "var(--fg)",
-                }}
-              >
-                25
-              </span>
-            </div>
+              className="lg:order-2 h-[42svh] lg:h-[68vh] w-full pointer-events-none"
+            />
 
-            {/* Text column */}
-            <div className="lg:order-1 max-w-[680px] rounded-2xl p-4 sm:p-0 bg-[var(--bg)]/85 lg:bg-transparent">
-              <p className="mono-label mb-5 intro-reveal opacity-75">
-                Drag the clock.
+            <div className="lg:order-1 max-w-[440px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
+              <p className="mono-label mb-4 intro-reveal inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5E4BFF]/70 bg-[#0D0B1A]/60 text-[#F4F2FA]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF4D8D]" aria-hidden="true" />
+                Scroll to bend time
               </p>
               <h1
-                className="headline-display mb-6 intro-reveal"
-                style={{ fontSize: "var(--text-gr-5)" }}
+                className="headline-display mb-4 intro-reveal"
+                style={{ fontSize: "var(--text-gr-4)" }}
               >
-                You have 24 hours. <em>Today,</em> you get 25.
+                24 hours. <em>Today,</em> 25.
               </h1>
               <p
-                className="intro-reveal mb-8 max-w-[46ch] leading-relaxed"
-                style={{
-                  fontSize: "var(--text-gr-2)",
-                  color: "var(--muted-fg)",
-                }}
+                className="intro-reveal mb-6 max-w-[34ch] leading-relaxed text-sm sm:text-base"
+                style={{ color: "var(--muted-fg)" }}
               >
-                A quiet service that bends gravity for sixty minutes, returning
-                one unscheduled hour to the middle of your day.
+                Sixty unscheduled minutes, pulled from gravity.
               </p>
-              <div className="intro-reveal flex flex-wrap items-center gap-4">
+              <div className="intro-reveal">
                 <button
                   type="button"
                   onClick={() => jumpTo("#squeeze")}
@@ -657,7 +642,7 @@ export function Experience() {
                   onMouseLeave={() => {
                     stage.hoverKind = "default";
                   }}
-                  className="btn-pill btn-pill-accent"
+                  className="btn-pill btn-pill-accent !h-[48px] !px-6 text-sm"
                 >
                   <span>Claim your hour</span>
                   <ArrowDown className="w-4 h-4" aria-hidden="true" />
@@ -667,125 +652,111 @@ export function Experience() {
           </div>
         </section>
 
-        {/* CHAPTER 2: THE SQUEEZE (14.6% - 38.2%) */}
+        {/* CHAPTER 2: THE SQUEEZE (14.6% - 38.2%) — left side so Black Hole on right stays clear */}
         <section
           id="squeeze"
-          className="min-h-[165vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+          className="min-h-[155vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
         >
-          <div className="w-full grid grid-cols-1 lg:grid-cols-[38.2fr_61.8fr] gap-8 items-center">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-center">
+            <div className="max-w-[420px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
+              <p className="mono-label mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5E4BFF]/60 bg-[#0D0B1A]/60 text-[#FF6B9D]">
+                01 / The squeeze
+              </p>
+              <h2
+                className="headline-display reveal-lines mb-4"
+                style={{ fontSize: "var(--text-gr-3)" }}
+              >
+                The day ends before it&apos;s <em>yours.</em>
+              </h2>
+              <p
+                className="reveal-lines leading-relaxed max-w-[34ch] text-sm sm:text-base"
+                style={{ color: "var(--muted-fg)" }}
+              >
+                Twenty-four marks pulled inward until only the horizon remains.
+              </p>
+            </div>
             <div
               data-slot="hole"
               aria-hidden="true"
-              className="h-[46svh] lg:h-[75vh] w-full pointer-events-none"
+              className="h-[44svh] lg:h-[75vh] w-full pointer-events-none"
             />
-            <div className="max-w-[660px] lg:justify-self-end rounded-2xl p-5 sm:p-0 bg-[var(--bg)]/85 lg:bg-transparent">
-              <p className="mono-label mb-5 opacity-75">01 / The squeeze</p>
-              <h2
-                className="headline-display reveal-lines mb-6"
-                style={{ fontSize: "var(--text-gr-4)" }}
-              >
-                By the time the day is <em>yours,</em> it&apos;s over.
-              </h2>
-              <p
-                className="reveal-lines leading-relaxed max-w-[46ch]"
-                style={{
-                  fontSize: "var(--text-gr-2)",
-                  color: "var(--muted-fg)",
-                }}
-              >
-                Sleep, commute, meetings, chores, screens. Twenty-four marks
-                pulled inward by the weight of an ordinary Tuesday until
-                nothing remains on the dial.
-              </p>
-            </div>
           </div>
         </section>
 
-        {/* CHAPTER 3 + 4: THE HORIZON & THE 25TH HOUR (38.2% - 70%, pinned 3.2 screens) */}
+        {/* CHAPTER 3 + 4: THE HORIZON & THE 25TH HOUR — left side, compact */}
         <section
           id="horizon-pin"
           className="min-h-screen max-w-[1560px] mx-auto px-5 md:px-10 py-20 flex flex-col justify-center"
         >
-          <div className="w-full grid grid-cols-1 lg:grid-cols-[61.8fr_38.2fr] gap-8 items-center">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-8 items-center">
             <div
               data-slot="hole"
               aria-hidden="true"
-              className="lg:order-2 h-[46svh] lg:h-[72vh] w-full pointer-events-none"
+              className="lg:order-2 h-[44svh] lg:h-[72vh] w-full pointer-events-none"
             />
 
-            <div className="lg:order-1 space-y-16">
+            <div className="lg:order-1 space-y-12 max-w-[440px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
               {/* Chapter 3 */}
-              <div id="horizon" className="max-w-[660px]">
-                <p className="mono-label mb-4 opacity-75">02 / The horizon</p>
+              <div id="horizon">
+                <p className="mono-label mb-3 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5E4BFF]/60 bg-[#0D0B1A]/60 text-[#8E7BFF]">
+                  02 / The horizon
+                </p>
                 <h2
                   id="spaghettify-headline"
-                  className="headline-display mb-5"
-                  style={{ fontSize: "var(--text-gr-4)" }}
+                  className="headline-display mb-3"
+                  style={{ fontSize: "var(--text-gr-3)" }}
                 >
-                  Near the edge of a black hole, an hour lasts <em>longer</em>{" "}
-                  than anywhere else.
+                  At the edge, an hour lasts <em>longer.</em>
                 </h2>
                 <p
-                  className="leading-relaxed max-w-[44ch]"
-                  style={{
-                    fontSize: "var(--text-gr-1)",
-                    color: "var(--muted-fg)",
-                  }}
+                  className="leading-relaxed max-w-[32ch] text-sm sm:text-base"
+                  style={{ color: "var(--muted-fg)" }}
                 >
-                  At the event horizon, the hands nearly halt. Time stretches
-                  thin enough for one mark to slip free.
+                  Time dilates. One hour slips free.
                 </p>
               </div>
 
               {/* Chapter 4 */}
-              <div id="twenty-fifth" className="max-w-[660px]">
-                <p className="mono-label mb-4 opacity-75">03 / The 25th hour</p>
+              <div id="twenty-fifth">
+                <p className="mono-label mb-3 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#FF4D8D]/60 bg-[#0D0B1A]/60 text-[#FF6B9D]">
+                  03 / The 25th hour
+                </p>
                 <h2
-                  className="headline-display reveal-lines mb-5"
-                  style={{ fontSize: "var(--text-gr-4)" }}
+                  className="headline-display reveal-lines mb-3"
+                  style={{ fontSize: "var(--text-gr-3)" }}
                 >
-                  One more hour. <em>Entirely</em> yours.
+                  One hour. <em>Yours.</em>
                 </h2>
                 <p
-                  className="reveal-lines leading-relaxed max-w-[44ch]"
-                  style={{
-                    fontSize: "var(--text-gr-2)",
-                    color: "var(--muted-fg)",
-                  }}
+                  className="reveal-lines leading-relaxed max-w-[32ch] text-sm sm:text-base"
+                  style={{ color: "var(--muted-fg)" }}
                 >
-                  Over a year that is 365 hours, more than fifteen full days.
+                  365 hours a year. Fifteen full days returned.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* CHAPTER 5: WHAT WOULD YOU DO? (70% - 82%) */}
+        {/* CHAPTER 5: WHAT WOULD YOU DO? — left side so orbiting planets on right stay clear */}
         <section
           id="choices"
-          className="min-h-[120vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+          className="min-h-[115vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
         >
-          <div className="w-full grid grid-cols-1 lg:grid-cols-[38.2fr_61.8fr] gap-8 items-center">
-            <div
-              data-slot="orbit"
-              aria-hidden="true"
-              className="hidden lg:block h-[65vh] w-full pointer-events-none"
-            />
-
-            <div className="max-w-[680px] lg:justify-self-end w-full">
-              <p className="mono-label mb-4 opacity-75">
-                04 / How would you spend it
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[480px_1fr] gap-8 items-center">
+            <div className="max-w-[480px] w-full drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
+              <p className="mono-label mb-3 opacity-75">
+                04 / Spend it
               </p>
               <h2
-                className="headline-display reveal-lines mb-8"
-                style={{ fontSize: "var(--text-gr-4)" }}
+                className="headline-display reveal-lines mb-6"
+                style={{ fontSize: "var(--text-gr-3)" }}
               >
                 How would you <em>spend</em> it?
               </h2>
 
-              {/* Accessible DOM choice buttons (also acts as horizontal chip row on phones) */}
               <div
-                className="flex lg:flex-wrap gap-3 overflow-x-auto pb-3 lg:pb-0 mb-8"
+                className="flex lg:flex-wrap gap-2.5 overflow-x-auto pb-3 lg:pb-0 mb-6"
                 role="group"
                 aria-label="Ways to spend your 25th hour"
               >
@@ -809,18 +780,18 @@ export function Experience() {
                         stage.hoverKind = "default";
                       }}
                       aria-pressed={isActive}
-                      className="shrink-0 px-5 h-[48px] rounded-full border-2 font-medium text-sm transition-transform duration-150 cursor-pointer flex items-center gap-2.5"
+                      className="shrink-0 px-4 h-[42px] rounded-full border-2 font-medium text-xs sm:text-sm transition-transform duration-150 cursor-pointer flex items-center gap-2"
                       style={{
                         borderColor: "var(--border-col)",
-                        backgroundColor: isActive ? choice.tint : "var(--bg)",
-                        color: isActive ? "#14171C" : "var(--fg)",
+                        backgroundColor: isActive ? choice.tint : "rgba(13,11,26,0.72)",
+                        color: isActive ? "#070612" : "var(--fg)",
                         boxShadow: isActive
-                          ? "3px 3px 0 0 var(--border-col)"
+                          ? "3px 3px 0 0 #FF4D8D"
                           : "none",
                       }}
                     >
                       <span
-                        className="w-2.5 h-2.5 rounded-full border border-[#14171C]/30"
+                        className="w-2 h-2 rounded-full border border-[#14171C]/30"
                         style={{ backgroundColor: choice.tint }}
                         aria-hidden="true"
                       />
@@ -830,10 +801,9 @@ export function Experience() {
                 })}
               </div>
 
-              {/* Example line (#ex) with 2px accent border-left */}
               <div
                 id="ex"
-                className="pl-5 py-2 border-l-2 transition-colors duration-200"
+                className="pl-4 py-1 border-l-2 transition-colors duration-200"
                 style={{
                   borderColor:
                     CHOICES[activeChoiceIdx]?.tint ?? "var(--accent)",
@@ -841,29 +811,35 @@ export function Experience() {
               >
                 <p
                   className="font-serif italic"
-                  style={{ fontSize: "var(--text-gr-3)" }}
+                  style={{ fontSize: "var(--text-gr-2)" }}
                 >
                   &ldquo;{CHOICES[activeChoiceIdx]?.example}&rdquo;
                 </p>
               </div>
             </div>
+
+            <div
+              data-slot="orbit"
+              aria-hidden="true"
+              className="hidden lg:block h-[65vh] w-full pointer-events-none"
+            />
           </div>
         </section>
 
-        {/* CHAPTER 6: FILL YOUR HOUR (82% - 93%) */}
+        {/* CHAPTER 6: FILL YOUR HOUR — left side, compact */}
         <section
           id="fill-hour"
-          className="min-h-[115vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+          className="min-h-[110vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
         >
-          <div className="w-full grid grid-cols-1 lg:grid-cols-[61.8fr_38.2fr] gap-12 items-center">
-            <div className="max-w-[700px] space-y-10">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[480px_1fr] gap-10 items-center">
+            <div className="max-w-[480px] space-y-8 drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
               <div>
-                <p className="mono-label mb-4 opacity-75">05 / Fill your hour</p>
+                <p className="mono-label mb-3 opacity-75">05 / Fill your hour</p>
                 <h2
-                  className="headline-display reveal-lines mb-4"
-                  style={{ fontSize: "var(--text-gr-4)" }}
+                  className="headline-display reveal-lines mb-3"
+                  style={{ fontSize: "var(--text-gr-3)" }}
                 >
-                  Four quarters make a <em>whole</em> hour.
+                  Four quarters make it <em>whole.</em>
                 </h2>
                 <p className="mono-label" aria-live="polite">
                   {filledCount === 4
