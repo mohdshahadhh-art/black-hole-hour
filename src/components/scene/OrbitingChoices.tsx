@@ -23,12 +23,10 @@ export function OrbitingChoices({
     groupRef.current.visible = isVisible;
     if (!isVisible) return;
 
-    // Fade in/out across Chapter 5
     const fadeIn = Math.min(1, Math.max(0, (p - 0.66) / 0.05));
     const fadeOut = Math.min(1, Math.max(0, (0.85 - p) / 0.04));
     const strength = fadeIn * fadeOut;
 
-    // Center on clock slot
     const slot = stage.slots.orbit;
     const vFov = (40 * Math.PI) / 180;
     const camZ = camera.position.z;
@@ -65,10 +63,10 @@ export function OrbitingChoices({
       const z = Math.sin(baseAngle * 1.5) * 0.45 + (isHovered ? 0.5 : 0);
 
       body.position.lerp(new THREE.Vector3(x, y, z), 0.12);
-      const s = strength * (isHovered ? 1.28 : isSelected ? 1.18 : 1.0);
+      body.rotation.y = t * 0.35 + idx;
+      const s = strength * (isHovered ? 1.3 : isSelected ? 1.18 : 1.0);
       body.scale.setScalar(Math.max(0.001, s));
 
-      // Project to NDC to detect pointer proximity
       body.getWorldPosition(projVec);
       projVec.project(camera);
       const dist = Math.hypot(
@@ -101,26 +99,26 @@ export function OrbitingChoices({
             onSelectChoice(idx, e.clientX, e.clientY);
           }}
         >
-          {/* Mini clock body */}
+          {/* Monochrome ringed planet body linked to time */}
           <mesh>
-            <cylinderGeometry args={[0.32, 0.32, 0.08, 32]} />
+            <sphereGeometry args={[0.28, 24, 24]} />
             <meshStandardMaterial
               color={choice.tint}
-              metalness={0.5}
-              roughness={0.35}
+              metalness={0.35}
+              roughness={0.55}
               emissive={choice.tint}
-              emissiveIntensity={0.18}
+              emissiveIntensity={0.12}
             />
           </mesh>
-          {/* Mini dial face */}
-          <mesh position={[0, 0, 0.045]}>
-            <circleGeometry args={[0.27, 28]} />
-            <meshStandardMaterial color="#F2EEE6" roughness={0.7} />
-          </mesh>
-          {/* Mini hand */}
-          <mesh position={[0, 0.06, 0.055]}>
-            <boxGeometry args={[0.02, 0.14, 0.01]} />
-            <meshStandardMaterial color="#14171C" />
+          {/* Planetary ring */}
+          <mesh rotation={[Math.PI / 2.3, 0.25 * (idx % 2 === 0 ? 1 : -1), 0]}>
+            <ringGeometry args={[0.38, 0.54, 40]} />
+            <meshBasicMaterial
+              color="#F2F2EE"
+              transparent
+              opacity={0.65}
+              side={THREE.DoubleSide}
+            />
           </mesh>
         </group>
       ))}

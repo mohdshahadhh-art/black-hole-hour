@@ -6,6 +6,8 @@ import { stage } from "@/lib/stage";
 import { BlackHolePass } from "./scene/BlackHolePass";
 import { BrassClock } from "./scene/BrassClock";
 import { OrbitingChoices } from "./scene/OrbitingChoices";
+import { TimePlanets } from "./scene/TimePlanets";
+import { Astronaut } from "./scene/Astronaut";
 
 function PerformanceMonitor({
   onDegrade,
@@ -100,7 +102,9 @@ export default function SceneCanvas({
       >
         <PerformanceMonitor onDegrade={() => setDegraded(true)} />
         <BlackHolePass starScale={degraded ? 0.5 : 1} />
+        <TimePlanets />
         <BrassClock fontsReady={fontsReady} />
+        <Astronaut />
         <OrbitingChoices onSelectChoice={onSelectChoice} />
       </Canvas>
     </div>

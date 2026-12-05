@@ -63,11 +63,11 @@ export function CustomCursor() {
           height: isExpanded ? 54 : 30,
           marginLeft: isExpanded ? -27 : -15,
           marginTop: isExpanded ? -27 : -15,
-          borderColor: isGold ? "#B8F200" : "var(--fg)",
+          borderColor: isGold ? "#FF4D8D" : "#5E4BFF",
           backgroundColor: isGold
-            ? "rgba(184, 242, 0, 0.18)"
+            ? "rgba(255, 77, 141, 0.22)"
             : isExpanded
-              ? "rgba(239, 242, 232, 0.14)"
+              ? "rgba(94, 75, 255, 0.2)"
               : "transparent",
           backdropFilter: isExpanded ? "blur(2px)" : "none",
         }}
@@ -76,9 +76,9 @@ export function CustomCursor() {
         <span
           className="mono-label absolute left-1/2 -translate-x-1/2 top-full mt-2 whitespace-nowrap px-2.5 py-1 rounded-full border"
           style={{
-            backgroundColor: isGold ? "#B8F200" : "var(--bg)",
-            color: isGold ? "#0B0D09" : "var(--fg)",
-            borderColor: isGold ? "#0B0D09" : "var(--border-col)",
+            backgroundColor: isGold ? "#FF4D8D" : "#0D0B1A",
+            color: isGold ? "#070612" : "#F4F2FA",
+            borderColor: isGold ? "#F4F2FA" : "#5E4BFF",
             fontSize: "11px",
           }}
         >

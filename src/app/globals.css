@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  /* Acid-Lime & Obsidian editorial palette */
-  --color-paper: #EFF2E8;
-  --color-stone: #C5CEB4;
-  --color-dusk: #6B7F46;
-  --color-void: #060705;
-  --color-brass: #8E9B76;
-  --color-ember: #9CE000;
-  --color-white-hot: #F4FFD6;
-  --color-aurum: #B8F200;
-  --color-ink: #0B0D09;
+  /* Neo-Brutalism Sci-Fi Poster Palette (1st image) */
+  --color-paper: #F4F2FA;
+  --color-stone: #121024;
+  --color-dusk: #4F46FF;
+  --color-void: #05050A;
+  --color-brass: #FF5E99;
+  --color-ember: #FF4D8D;
+  --color-white-hot: #FFF2F8;
+  --color-aurum: #5E4BFF;
+  --color-ink: #070612;
 
   /* Fonts */
   --font-serif: var(--font-instrument-serif), Georgia, serif;
@@ -18,7 +18,7 @@
   --font-mono: var(--font-ibm-plex-mono), monospace;
   --font-bodoni: var(--font-bodoni-moda), Georgia, serif;
 
-  /* Golden ratio type scale (x1.618: 16, 26, 42, 68, 110, 178px) */
+  /* Golden ratio type scale */
   --text-gr-1: 1rem;
   --text-gr-2: clamp(1.375rem, 1.2rem + 0.7vw, 1.625rem);
   --text-gr-3: clamp(1.85rem, 1.5rem + 1.4vw, 2.625rem);
@@ -26,27 +26,19 @@
   --text-gr-5: clamp(3.5rem, 2.2rem + 4.8vw, 6.875rem);
   --text-gr-6: clamp(5.5rem, 3.2rem + 8vw, 11.125rem);
 
-  /* Fibonacci spacing */
-  --spacing-fib-1: 8px;
-  --spacing-fib-2: 13px;
-  --spacing-fib-3: 21px;
-  --spacing-fib-4: 34px;
-  --spacing-fib-5: 55px;
-  --spacing-fib-6: 89px;
-  --spacing-fib-7: 144px;
-
   /* Easings */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-dilate: cubic-bezier(0.7, 0, 0.3, 1);
 }
 
 :root {
-  --bg: #060705;
-  --fg: #EFF2E8;
-  --accent: #B8F200;
-  --muted-fg: rgba(239, 242, 232, 0.72);
-  --border-col: #B8F200;
-  --card-bg: #11140E;
+  --bg: #05050A;
+  --fg: #F4F2FA;
+  --accent: #5E4BFF;
+  --accent-pink: #FF4D8D;
+  --muted-fg: rgba(244, 242, 250, 0.76);
+  --border-col: #5E4BFF;
+  --card-bg: #0D0B1A;
 }
 
 html {
@@ -67,26 +59,26 @@ body {
   margin: 0;
 }
 
-/* Focus ring: visible 3px */
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-pink);
   outline-offset: 3px;
 }
 
-/* Skip link */
 .skip-link {
   position: fixed;
   top: -100px;
   left: 21px;
   z-index: 100;
   padding: 13px 21px;
-  background: var(--fg);
-  color: var(--bg);
+  background: #5E4BFF;
+  color: #F4F2FA;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   border-radius: 9999px;
+  border: 2px solid #F4F2FA;
+  box-shadow: 4px 4px 0 0 #FF4D8D;
   transition: transform 0.2s var(--ease-out);
 }
 
@@ -94,7 +86,7 @@ body {
   top: 21px;
 }
 
-/* Pill button with 2px outline and hard offset shadow */
+/* Neo-Brutalist pill button: thick border + hard unblurred offset shadow */
 .btn-pill {
   display: inline-flex;
   align-items: center;
@@ -103,44 +95,45 @@ body {
   height: 54px;
   padding: 0 28px;
   border-radius: 9999px;
-  border: 2px solid var(--border-col);
-  background-color: var(--bg);
-  color: var(--fg);
+  border: 2.5px solid #F4F2FA;
+  background-color: #0D0B1A;
+  color: #F4F2FA;
   font-family: var(--font-sans);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 15px;
   letter-spacing: 0.01em;
-  box-shadow: 4px 4px 0 0 var(--border-col);
+  box-shadow: 5px 5px 0 0 #5E4BFF;
   cursor: pointer;
   transition:
-    transform 0.22s var(--ease-out),
-    box-shadow 0.22s var(--ease-out),
-    background-color 0.22s var(--ease-out),
-    color 0.22s var(--ease-out);
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
 }
 
 .btn-pill:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 0 var(--border-col);
+  box-shadow: 7px 7px 0 0 #FF4D8D;
 }
 
 .btn-pill:active {
   transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 0 var(--border-col);
+  box-shadow: 2px 2px 0 0 #5E4BFF;
 }
 
 .btn-pill-accent {
-  background-color: var(--accent);
-  color: #0B0D09;
-  border-color: #0B0D09;
-  box-shadow: 4px 4px 0 0 #0B0D09;
+  background-color: #5E4BFF;
+  color: #FFFFFF;
+  border-color: #F4F2FA;
+  box-shadow: 5px 5px 0 0 #FF4D8D;
 }
 
 .btn-pill-accent:hover {
-  box-shadow: 6px 6px 0 0 #0B0D09;
+  background-color: #FF4D8D;
+  color: #070612;
+  box-shadow: 7px 7px 0 0 #5E4BFF;
 }
 
-/* Labels: Plex Mono 12px, uppercase, 0.09em tracking */
 .mono-label {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -149,7 +142,6 @@ body {
   text-transform: uppercase;
 }
 
-/* Headlines: sentence case, balanced */
 .headline-display {
   font-family: var(--font-serif);
   font-weight: 400;
@@ -160,9 +152,9 @@ body {
 
 .headline-display em {
   font-style: italic;
+  color: #FF6B9D;
 }
 
-/* SplitText mask line wrapper */
 .split-mask {
   overflow: hidden;
   display: block;
@@ -173,7 +165,6 @@ body {
   will-change: transform;
 }
 
-/* Custom cursor active state on desktop */
 @media (pointer: fine) {
   body.has-custom-cursor,
   body.has-custom-cursor * {
@@ -181,7 +172,6 @@ body {
   }
 }
 
-/* Reduced motion adjustments */
 @media (prefers-reduced-motion: reduce) {
   .btn-pill {
     transition: none;

@@ -18,11 +18,11 @@ function buildDialTexture(): THREE.CanvasTexture {
   const cy = size / 2;
   const r = size * 0.48;
 
-  // Crisp bone/parchment radial gradient
+  // Crisp bone/silver radial gradient
   const grad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
-  grad.addColorStop(0, "#F5F7EF");
-  grad.addColorStop(0.78, "#EFF2E8");
-  grad.addColorStop(1, "#DCE3CE");
+  grad.addColorStop(0, "#F7F7F4");
+  grad.addColorStop(0.78, "#EAEAE6");
+  grad.addColorStop(1, "#D0D2D6");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -74,16 +74,16 @@ function buildDialTexture(): THREE.CanvasTexture {
 function createProceduralEnv(gl: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(gl);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color("#141810");
+  envScene.background = new THREE.Color("#121024");
 
   const panelGeo = new THREE.PlaneGeometry(10, 10);
   const panels: Array<{ pos: [number, number, number]; rot: [number, number, number]; col: string }> = [
-    { pos: [0, 6, 0], rot: [Math.PI / 2, 0, 0], col: "#EFF2E8" },
-    { pos: [0, -6, 0], rot: [-Math.PI / 2, 0, 0], col: "#1F2618" },
-    { pos: [6, 0, 0], rot: [0, -Math.PI / 2, 0], col: "#B8F200" },
-    { pos: [-6, 0, 0], rot: [0, Math.PI / 2, 0], col: "#6B7F46" },
-    { pos: [0, 0, 6], rot: [0, Math.PI, 0], col: "#DCE3CE" },
-    { pos: [0, 0, -6], rot: [0, 0, 0], col: "#2A3320" },
+    { pos: [0, 6, 0], rot: [Math.PI / 2, 0, 0], col: "#F4F2FA" },
+    { pos: [0, -6, 0], rot: [-Math.PI / 2, 0, 0], col: "#121024" },
+    { pos: [6, 0, 0], rot: [0, -Math.PI / 2, 0], col: "#5E4BFF" },
+    { pos: [-6, 0, 0], rot: [0, Math.PI / 2, 0], col: "#FF4D8D" },
+    { pos: [0, 0, 6], rot: [0, Math.PI, 0], col: "#D4B8D8" },
+    { pos: [0, 0, -6], rot: [0, 0, 0], col: "#1D1638" },
   ];
 
   panels.forEach((p) => {
@@ -270,42 +270,48 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
       stage.clockAngle += stage.clockVel * dt;
     }
 
-    // Smooth transformation from watch -> tilted black hole
-    const morph = stage.watchMorph;
-    const watchOpacity = Math.max(0, 1 - morph * 1.15);
+    // Clock only appears in Act 3 (after Sun -> Black Hole collapses)
+    const clockVis = stage.clockVisible;
+    const watchOpacity = clockVis;
     if (brassMatRef.current) brassMatRef.current.opacity = watchOpacity;
     if (dialMatRef.current) dialMatRef.current.opacity = watchOpacity;
     if (glassMatRef.current) glassMatRef.current.opacity = 0.14 * watchOpacity;
 
+    // 3D rotatable inertia
+    if (!stage.isDraggingClock) {
+      stage.clockVelX *= Math.pow(0.08, dt);
+      stage.clockVelY *= Math.pow(0.08, dt);
+      stage.clockRotX += stage.clockVelX * dt;
+      stage.clockRotY += stage.clockVelY * dt;
+      // Gentle idle float rotation
+      stage.clockRotY += Math.sin(t * 0.45) * 0.0018;
+    }
+
     if (rootRef.current) {
+      rootRef.current.visible = clockVis > 0.01;
       rootRef.current.position.set(currentPos.x, currentPos.y, currentPos.z);
 
-      let rotY = 0;
-      if (p >= 0.48 && p <= 0.72) {
-        const orbitT = Math.sin(((p - 0.48) / 0.24) * Math.PI);
-        rotY = orbitT * ((25 * Math.PI) / 180);
-      }
-      rootRef.current.rotation.y = rotY;
+      // Smooth 3D rotation (user-draggable in X and Y!)
+      rootRef.current.rotation.x = stage.clockRotX;
+      rootRef.current.rotation.y = stage.clockRotY;
 
-      const baseScale = isPhone ? 0.72 : 1.0;
-      const morphScale = 1 - morph * 0.62;
+      const baseScale = isPhone ? 0.78 : 1.08;
+      const popScale = easeOut(clockVis);
       const velSmear = Math.min(0.12, Math.abs(stage.vel) * 0.8);
       rootRef.current.scale.set(
-        baseScale * morphScale * (1 - velSmear * 0.3),
-        baseScale * morphScale * (1 + velSmear),
-        baseScale * morphScale
+        baseScale * popScale * (1 - velSmear * 0.3),
+        baseScale * popScale * (1 + velSmear),
+        baseScale * popScale
       );
     }
 
     if (watchRef.current) {
-      // Smoothly tilt toward black hole's -0.32 rad tilt as it transforms
-      watchRef.current.rotation.z = stage.clockAngle - morph * 0.32;
-      watchRef.current.rotation.x = morph * 0.45;
+      watchRef.current.rotation.z = stage.clockAngle;
       watchRef.current.visible = watchOpacity > 0.01;
     }
 
-    // Project watch/hole center to NDC for BlackHolePass
-    if (rootRef.current) {
+    // Project clock center to NDC only when clock is taking over in Act 3
+    if (rootRef.current && stage.clockVisible >= 0.5) {
       rootRef.current.getWorldPosition(projVec);
       projVec.project(cam);
       stage.clockCenterNDC.x = projVec.x;
@@ -406,8 +412,8 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
             stage.hoverLabel = HOUR_NAMES[idx];
             stage.hoverKind = "mark";
           }
-        } else if (p < 0.15 || p > 0.9) {
-          stage.hoverLabel = "Drag me";
+        } else if (stage.clockVisible > 0.5) {
+          stage.hoverLabel = "Drag to rotate 3D";
           stage.hoverKind = "clock";
         } else {
           stage.hoverLabel = "";
@@ -422,8 +428,8 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <>
-      <directionalLight position={[4, 6, 5]} intensity={1.9} color="#F4FFD6" />
-      <directionalLight position={[-5, -2, -3]} intensity={0.95} color="#B8F200" />
+      <directionalLight position={[4, 6, 5]} intensity={1.9} color="#FFF2F8" />
+      <directionalLight position={[-5, -2, -3]} intensity={0.95} color="#5E4BFF" />
 
       <group ref={rootRef}>
         <group ref={watchRef}>

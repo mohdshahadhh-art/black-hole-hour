@@ -26,7 +26,7 @@ const SceneCanvas = dynamic(() => import("./SceneCanvas"), {
   ssr: false,
 });
 
-const QUARTER_COLORS = ["#B8F200", "#8CE038", "#EFF2E8", "#9EB86E"];
+const QUARTER_COLORS = ["#5E4BFF", "#FF4D8D", "#8E7BFF", "#F4F2FA"];
 const QUARTER_LABELS = ["Quiet", "Learn", "Move", "Rest"];
 
 export function Experience() {
@@ -324,10 +324,10 @@ export function Experience() {
     };
   }, [fontsReady, reducedMotion]);
 
-  // 4. Pointer events on page root (gravity well, clock drag, click wave)
+  // 4. Pointer events on page root (gravity well, 3D clock drag-to-rotate, click wave)
   useEffect(() => {
-    let dragStartX = 0;
-    let dragStartAngle = 0;
+    let lastClientX = 0;
+    let lastClientY = 0;
     let pointerTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const onPointerMove = (e: PointerEvent) => {
@@ -347,8 +347,15 @@ export function Experience() {
       }, 900);
 
       if (stage.isDraggingClock) {
-        const dx = (e.clientX - dragStartX) / Math.max(window.innerWidth, 1);
-        stage.clockAngle = Math.max(-0.6, Math.min(0.6, dragStartAngle - dx * 2.4));
+        const dx = e.clientX - lastClientX;
+        const dy = e.clientY - lastClientY;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+
+        stage.clockRotY += dx * 0.008;
+        stage.clockRotX = Math.max(-0.9, Math.min(0.9, stage.clockRotX + dy * 0.008));
+        stage.clockVelY = dx * 0.14;
+        stage.clockVelX = dy * 0.14;
       }
     };
 
@@ -356,17 +363,21 @@ export function Experience() {
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
 
-      // Check if near clock center for dragging
+      // Check if near clock center in Act 3 for 3D rotation
       const dist = Math.hypot(
         nx - stage.clockCenterNDC.x,
         (ny - stage.clockCenterNDC.y) *
           (window.innerHeight / Math.max(window.innerWidth, 1))
       );
 
-      if (dist < 0.17 && (e.target as HTMLElement)?.closest("button, a, input") === null) {
+      if (
+        stage.clockVisible > 0.3 &&
+        dist < 0.22 &&
+        (e.target as HTMLElement)?.closest("button, a, input") === null
+      ) {
         stage.isDraggingClock = true;
-        dragStartX = e.clientX;
-        dragStartAngle = stage.clockAngle;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
         return;
       }
 
@@ -380,7 +391,6 @@ export function Experience() {
     const onPointerUp = () => {
       if (stage.isDraggingClock) {
         stage.isDraggingClock = false;
-        stage.clockVel = -stage.clockAngle * 2.2;
       }
     };
 
@@ -518,11 +528,11 @@ export function Experience() {
       {!loaderDone && (
         <div
           aria-live="polite"
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-[#060705] text-[#EFF2E8] transition-opacity duration-300 ${
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-[#050506] text-[#F2F2EE] transition-opacity duration-300 ${
             fontsReady ? "opacity-0 pointer-events-none" : "opacity-100"
           }`}
         >
-          <span className="mono-label text-[#B8F200]">Winding the clock…</span>
+          <span className="mono-label text-[#FFFFFF]">Winding the clock…</span>
         </div>
       )}
 
@@ -554,6 +564,31 @@ export function Experience() {
 
       <Navigation onJumpTo={jumpTo} />
       <CustomCursor />
+
+      {/* Interactive ScrollTrigger orbital flow rail */}
+      <aside
+        aria-label="Chapter flow"
+        className="fixed left-5 top-1/2 -translate-y-1/2 z-30 hidden xl:flex flex-col items-center gap-3"
+      >
+        {[
+          { id: "#opening", label: "00 · Orbit" },
+          { id: "#squeeze", label: "01 · Squeeze" },
+          { id: "#horizon-pin", label: "02 · Horizon" },
+          { id: "#choices", label: "04 · Planets" },
+          { id: "#fill-hour", label: "05 · Ring" },
+          { id: "#reserve", label: "06 · Reserve" },
+        ].map((node) => (
+          <button
+            key={node.id}
+            type="button"
+            onClick={() => jumpTo(node.id)}
+            title={node.label}
+            className="group flex items-center gap-2 cursor-pointer"
+          >
+            <span className="w-2.5 h-2.5 rounded-full border border-[#F2F2EE]/70 bg-transparent group-hover:bg-[#FFFFFF] group-hover:scale-125 transition-transform" />
+          </button>
+        ))}
+      </aside>
 
       <main id="main-content" className="relative z-10">
         {/* CHAPTER 1: OPENING (0 - 14.6%) */}
@@ -970,11 +1005,11 @@ export function Experience() {
             {/* Reserve card */}
             <div
               ref={reserveCardRef}
-              className="relative w-full max-w-[440px] rounded-2xl border-2 border-[#B8F200] bg-[#11140E] text-[#EFF2E8] p-6 sm:p-8 shadow-[6px_6px_0_0_#B8F200]"
+              className="relative w-full max-w-[440px] rounded-2xl border-[3px] border-[#F4F2FA] bg-[#0D0B1A] text-[#F4F2FA] p-6 sm:p-8 shadow-[6px_6px_0_0_#5E4BFF]"
             >
               {reserved ? (
                 <div className="flex items-center gap-3 py-4">
-                  <span className="w-9 h-9 rounded-full bg-[#B8F200] text-[#0B0D09] border-2 border-[#0B0D09] flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-full bg-[#FF4D8D] text-[#070612] border-2 border-[#F4F2FA] flex items-center justify-center shrink-0">
                     <Check className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <div>
@@ -1000,7 +1035,7 @@ export function Experience() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full h-12 px-4 rounded-xl border-2 border-[#B8F200] bg-[#060705] text-[#EFF2E8] placeholder:text-[#EFF2E8]/40"
+                      className="w-full h-12 px-4 rounded-xl border-2 border-[#5E4BFF] bg-[#05050A] text-[#F4F2FA] placeholder:text-[#F4F2FA]/40"
                     />
                   </div>
                   <button

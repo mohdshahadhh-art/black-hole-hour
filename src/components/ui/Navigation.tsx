@@ -50,7 +50,7 @@ export function Navigation({ onJumpTo }: NavigationProps) {
         <div className="max-w-[1560px] mx-auto flex items-center justify-between gap-4">
           <nav
             aria-label="Primary"
-            className="pointer-events-auto flex items-center gap-3 md:gap-5 px-4 md:px-5 h-[50px] rounded-full border-2 border-[#B8F200] bg-[#0B0D09]/92 text-[#EFF2E8] shadow-[3px_3px_0_0_#B8F200]"
+            className="pointer-events-auto flex items-center gap-3 md:gap-5 px-4 md:px-5 h-[50px] rounded-full border-2 border-[#F4F2FA] bg-[#0D0B1A]/95 text-[#F4F2FA] shadow-[4px_4px_0_0_#5E4BFF]"
           >
             <a
               href="#opening"

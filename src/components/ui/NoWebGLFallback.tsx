@@ -82,7 +82,7 @@ export function NoWebGLFallback({
         className="absolute w-[340px] h-[340px] rounded-full opacity-40 -rotate-18"
         style={{
           background:
-            "radial-gradient(circle, #060705 32%, rgba(156,224,0,0.45) 48%, rgba(184,242,0,0.22) 60%, transparent 72%)",
+            "radial-gradient(circle, #050506 32%, rgba(216,218,224,0.42) 48%, rgba(255,255,255,0.22) 60%, transparent 72%)",
           filter: "blur(8px)",
         }}
       />

@@ -76,14 +76,20 @@ const BLACK_HOLE_FRAG = /* glsl */ `
       src += normalize(kd + 1e-5) * sin((kr - waveRadius) * 45.0) * 0.008 * ring * decay;
     }
 
-    // Acid-Lime & Obsidian palette
-    vec3 voidCol  = vec3(0.0235, 0.0275, 0.0196); // #060705
-    vec3 limeCol  = vec3(0.7216, 0.9490, 0.0);    // #B8F200
-    vec3 emberCol = vec3(0.6118, 0.8784, 0.0);    // #9CE000
-    vec3 whiteHot = vec3(0.9569, 1.0, 0.8392);    // #F4FFD6
+    // Neo-Brutalism Sci-Fi Palette (Electric Violet + Coral-Magenta + Space Black)
+    vec3 voidCol  = vec3(0.0196, 0.0196, 0.0392); // #05050A
+    vec3 limeCol  = vec3(0.3686, 0.2941, 1.0);    // #5E4BFF (Electric Cobalt/Violet)
+    vec3 emberCol = vec3(1.0, 0.3020, 0.5529);    // #FF4D8D (Coral-Magenta)
+    vec3 whiteHot = vec3(1.0, 0.9490, 0.9725);    // #FFF2F8 (White-hot)
 
     float radial = length(src - uC);
     vec3 col = uBgColor * (1.0 - 0.08 * smoothstep(0.0, 0.85, radial));
+
+    // Soft atmospheric Sun glow on the LEFT side (fades as Sun becomes Black Hole)
+    vec2 sunLeft = vec2(-aspect * 0.34, 0.0);
+    float sunDist = length(src - sunLeft);
+    float sunCorona = exp(-sunDist * 3.0) * 0.28 * (1.0 - uHole);
+    col += mix(limeCol, whiteHot, 0.55) * sunCorona;
 
     if (uHole > 0.002) {
       vec2 dRaw = p - uC;
@@ -193,6 +199,8 @@ const PARTICLE_VERT = /* glsl */ `
 
   varying float vAlpha;
   varying float vAccent;
+  varying vec2 vLocal;
+  varying float vGlint;
 
   const float TILT = -0.32;
 
@@ -266,6 +274,8 @@ const PARTICLE_VERT = /* glsl */ `
     vAlpha = (0.35 + uHole * 0.55) * vis * twinkle * diffuseFade;
 
     vec2 triOffset = position.xy * aSize * vec2(1.0 / aspect, 1.0);
+    vLocal = position.xy * 260.0;
+    vGlint = step(1.22, aSize);
     gl_Position = vec4(finalNdc + triOffset, 0.92, 1.0);
   }
 `;
@@ -274,12 +284,24 @@ const PARTICLE_FRAG = /* glsl */ `
   precision mediump float;
   varying float vAlpha;
   varying float vAccent;
+  varying vec2 vLocal;
+  varying float vGlint;
   void main() {
     if (vAlpha < 0.01) discard;
-    vec3 bone = vec3(0.937, 0.949, 0.910); // #EFF2E8
-    vec3 lime = vec3(0.722, 0.949, 0.0);   // #B8F200
-    vec3 col = mix(bone, lime, clamp(vAccent + 0.35, 0.0, 1.0));
-    gl_FragColor = vec4(col, vAlpha);
+    float d = length(vLocal);
+    // 4-point diffraction spike for brightest stars
+    float spike = max(
+      exp(-abs(vLocal.x) * 6.5) * exp(-abs(vLocal.y) * 1.1),
+      exp(-abs(vLocal.y) * 6.5) * exp(-abs(vLocal.x) * 1.1)
+    );
+    float shape = mix(smoothstep(1.1, 0.1, d), max(smoothstep(0.9, 0.05, d), spike), vGlint);
+    float alpha = vAlpha * shape;
+    if (alpha < 0.01) discard;
+    vec3 violet = vec3(0.369, 0.294, 1.0);  // #5E4BFF
+    vec3 pink   = vec3(1.0, 0.302, 0.553);  // #FF4D8D
+    vec3 white  = vec3(1.0, 0.949, 0.973);  // #FFF2F8
+    vec3 col = mix(mix(violet, pink, vGlint), white, clamp(vAccent + 0.35, 0.0, 1.0));
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -295,10 +317,14 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
 
   const particleGeometry = useMemo(() => {
     const geom = new THREE.InstancedBufferGeometry();
+    // Small quad (2 triangles) per particle so 4-point diffraction star glints render cleanly
     const verts = new Float32Array([
-      0, 0.0038, 0,
-      -0.0032, -0.0026, 0,
-      0.0032, -0.0026, 0,
+      -0.0042, -0.0042, 0,
+       0.0042, -0.0042, 0,
+       0.0042,  0.0042, 0,
+      -0.0042, -0.0042, 0,
+       0.0042,  0.0042, 0,
+      -0.0042,  0.0042, 0,
     ]);
     geom.setAttribute("position", new THREE.BufferAttribute(verts, 3));
 
