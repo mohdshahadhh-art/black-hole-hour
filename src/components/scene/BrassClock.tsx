@@ -7,6 +7,52 @@ import { stage, COLORS, HOUR_NAMES, easeBackOut, easeOut } from "@/lib/stage";
 
 const MARK_COUNT = 24;
 
+const DIAL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const DIAL_FRAG = /* glsl */ `
+  precision highp float;
+  varying vec2 vUv;
+
+  uniform sampler2D uMap;
+  uniform float uMorph;
+  uniform float uOpacity;
+  uniform float uTime;
+
+  void main() {
+    vec2 d = vUv - 0.5;
+    float r = length(d);
+    if (r > 0.5) discard;
+
+    float a = atan(d.y, d.x);
+
+    // Logarithmic Droste spiral warp (Reference Image 4)
+    float spiral = uMorph * 5.4;
+    float warpedA = a + spiral * log(max(r, 0.02)) - uMorph * uTime * 0.35;
+    float logR = fract(log(max(r, 0.015)) * 1.25 - uMorph * 0.9) * 0.46 + 0.03;
+    float warpedR = mix(r, logR, smoothstep(0.12, 0.92, uMorph));
+
+    vec2 sampleUv = clamp(vec2(0.5) + vec2(cos(warpedA), sin(warpedA)) * warpedR, 0.01, 0.99);
+    vec4 tex = texture2D(uMap, sampleUv);
+
+    // Singularity darkening at center + subtle acid-lime rim glow during warp
+    float holeCore = 1.0 - smoothstep(0.02, 0.22 * uMorph + 0.01, r);
+    vec3 voidCol = vec3(0.0235, 0.0275, 0.0196);
+    vec3 limeCol = vec3(0.7216, 0.9490, 0.0);
+
+    vec3 col = mix(tex.rgb, voidCol, holeCore * uMorph);
+    float rim = exp(-pow((r - 0.22 * uMorph) / 0.04, 2.0)) * uMorph;
+    col += limeCol * rim * 0.45;
+
+    gl_FragColor = vec4(col, uOpacity);
+  }
+`;
+
 function buildDialTexture(): THREE.CanvasTexture {
   const size = 1024;
   const canvas = document.createElement("canvas");
@@ -182,8 +228,18 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
   }, []);
 
   const brassMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const dialMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const dialShaderRef = useRef<THREE.ShaderMaterial>(null);
   const glassMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const dialUniforms = useMemo(
+    () => ({
+      uMap: { value: null as THREE.Texture | null },
+      uMorph: { value: 0 },
+      uOpacity: { value: 1 },
+      uTime: { value: 0 },
+    }),
+    []
+  );
 
   const brassMat = useMemo(() => {
     return new THREE.MeshStandardMaterial({
@@ -274,7 +330,12 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
     const morph = stage.watchMorph;
     const watchOpacity = Math.max(0, 1 - morph * 1.15);
     if (brassMatRef.current) brassMatRef.current.opacity = watchOpacity;
-    if (dialMatRef.current) dialMatRef.current.opacity = watchOpacity;
+    if (dialShaderRef.current) {
+      dialShaderRef.current.uniforms.uMap.value = dialTexture;
+      dialShaderRef.current.uniforms.uMorph.value = morph;
+      dialShaderRef.current.uniforms.uOpacity.value = watchOpacity;
+      dialShaderRef.current.uniforms.uTime.value = t;
+    }
     if (glassMatRef.current) glassMatRef.current.opacity = 0.14 * watchOpacity;
 
     if (rootRef.current) {
@@ -406,6 +467,9 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
             stage.hoverLabel = HOUR_NAMES[idx];
             stage.hoverKind = "mark";
           }
+        } else if (stage.hole > 0.25) {
+          stage.hoverLabel = "Drag vortex";
+          stage.hoverKind = "clock";
         } else if (p < 0.15 || p > 0.9) {
           stage.hoverLabel = "Drag me";
           stage.hoverKind = "clock";
@@ -438,16 +502,15 @@ export function BrassClock({ fontsReady }: { fontsReady: boolean }) {
             <torusGeometry args={[0.2, 0.036, 12, 28]} />
           </mesh>
 
-          {/* Dial disc */}
+          {/* Dial disc with Droste spiral warp shader */}
           <mesh position={[0, 0, 0.09]}>
             <circleGeometry args={[1.56, 64]} />
-            <meshStandardMaterial
-              ref={dialMatRef}
-              map={dialTexture}
-              roughness={0.72}
-              metalness={0.06}
+            <shaderMaterial
+              ref={dialShaderRef}
+              vertexShader={DIAL_VERT}
+              fragmentShader={DIAL_FRAG}
+              uniforms={dialUniforms}
               transparent
-              opacity={1}
             />
           </mesh>
 

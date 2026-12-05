@@ -328,6 +328,7 @@ export function Experience() {
   useEffect(() => {
     let dragStartX = 0;
     let dragStartAngle = 0;
+    let dragStartHoleTilt = -0.32;
     let pointerTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const onPointerMove = (e: PointerEvent) => {
@@ -350,6 +351,11 @@ export function Experience() {
         const dx = (e.clientX - dragStartX) / Math.max(window.innerWidth, 1);
         stage.clockAngle = Math.max(-0.6, Math.min(0.6, dragStartAngle - dx * 2.4));
       }
+
+      if (stage.isDraggingHole) {
+        const dx = (e.clientX - dragStartX) / Math.max(window.innerWidth, 1);
+        stage.holeTilt = Math.max(-1.1, Math.min(0.6, dragStartHoleTilt + dx * 2.2));
+      }
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -363,10 +369,16 @@ export function Experience() {
           (window.innerHeight / Math.max(window.innerWidth, 1))
       );
 
-      if (dist < 0.17 && (e.target as HTMLElement)?.closest("button, a, input") === null) {
-        stage.isDraggingClock = true;
-        dragStartX = e.clientX;
-        dragStartAngle = stage.clockAngle;
+      if (dist < 0.22 && (e.target as HTMLElement)?.closest("button, a, input") === null) {
+        if (stage.hole > 0.25) {
+          stage.isDraggingHole = true;
+          dragStartX = e.clientX;
+          dragStartHoleTilt = stage.holeTilt;
+        } else {
+          stage.isDraggingClock = true;
+          dragStartX = e.clientX;
+          dragStartAngle = stage.clockAngle;
+        }
         return;
       }
 
@@ -381,6 +393,10 @@ export function Experience() {
       if (stage.isDraggingClock) {
         stage.isDraggingClock = false;
         stage.clockVel = -stage.clockAngle * 2.2;
+      }
+      if (stage.isDraggingHole) {
+        stage.isDraggingHole = false;
+        stage.holeTiltVel = -(stage.holeTilt + 0.32) * 2.4;
       }
     };
 
