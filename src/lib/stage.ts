@@ -121,9 +121,6 @@ export interface StageState {
   clockAngle: number;
   clockVel: number;
   isDraggingClock: boolean;
-  holeTilt: number;
-  holeTiltVel: number;
-  isDraggingHole: boolean;
   clockCenterNDC: { x: number; y: number };
   introProgress: number; // 0-1 intro drop
   introSwing: number;
@@ -176,9 +173,6 @@ export const stage: StageState = {
   clockAngle: 0,
   clockVel: 0,
   isDraggingClock: false,
-  holeTilt: -0.32,
-  holeTiltVel: 0,
-  isDraggingHole: false,
   clockCenterNDC: { x: 0.25, y: 0 },
   introProgress: 0,
   introSwing: 0,
