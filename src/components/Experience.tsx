@@ -1,0 +1,1037 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import Lenis from "lenis";
+import { ArrowDown, Check, Minus, Plus } from "lucide-react";
+import {
+  CHOICES,
+  COLORS,
+  SlotName,
+  getBackgroundAtProgress,
+  stage,
+  updateStageFromScroll,
+} from "@/lib/stage";
+import { Navigation } from "./ui/Navigation";
+import { CustomCursor } from "./ui/CustomCursor";
+import { HalftoneOverlay } from "./ui/HalftoneOverlay";
+import { NoWebGLFallback } from "./ui/NoWebGLFallback";
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+const SceneCanvas = dynamic(() => import("./SceneCanvas"), {
+  ssr: false,
+});
+
+const QUARTER_COLORS = ["#B8F200", "#8CE038", "#EFF2E8", "#9EB86E"];
+const QUARTER_LABELS = ["Quiet", "Learn", "Move", "Rest"];
+
+export function Experience() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+
+  const [fontsReady, setFontsReady] = useState(false);
+  const [loaderDone, setLoaderDone] = useState(false);
+  const [webglOk, setWebglOk] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  // Interactive states
+  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
+  const [hoveredChoice, setHoveredChoice] = useState<number | null>(null);
+  const [quarters, setQuarters] = useState<Array<string | null>>([
+    null,
+    null,
+    null,
+    null,
+  ]);
+  const [years, setYears] = useState(1);
+  const [displayHours, setDisplayHours] = useState(365);
+  const [displayDays, setDisplayDays] = useState("15.2");
+  const counterObjRef = useRef({ hours: 365, days: 15.2 });
+
+  const [email, setEmail] = useState("");
+  const [reserved, setReserved] = useState(false);
+  const reserveCardRef = useRef<HTMLDivElement>(null);
+
+  // Halftone & Color flood
+  const [halftoneKey, setHalftoneKey] = useState(0);
+  const lastHalftoneZoneRef = useRef(0);
+  const [floodState, setFloodState] = useState<{
+    active: boolean;
+    color: string;
+    x: number;
+    y: number;
+  }>({ active: false, color: COLORS.aurum, x: 50, y: 50 });
+
+  // 1. Check WebGL + reduced motion + load fonts (1.5s max)
+  useEffect(() => {
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stage.reducedMotion = rm;
+
+    let glSupported = true;
+    try {
+      const testCanvas = document.createElement("canvas");
+      const gl =
+        testCanvas.getContext("webgl2") || testCanvas.getContext("webgl");
+      if (!gl) {
+        glSupported = false;
+        stage.webglSupported = false;
+      }
+    } catch {
+      glSupported = false;
+      stage.webglSupported = false;
+    }
+
+    queueMicrotask(() => {
+      setReducedMotion(rm);
+      if (!glSupported) setWebglOk(false);
+    });
+
+    const loadFonts = async () => {
+      try {
+        await Promise.race([
+          Promise.all([
+            document.fonts.load('500 38px "Bodoni Moda"'),
+            document.fonts.load('400 42px "Instrument Serif"'),
+            document.fonts.load('400 16px "Manrope"'),
+            document.fonts.load('400 12px "IBM Plex Mono"'),
+          ]),
+          new Promise((res) => setTimeout(res, 1500)),
+        ]);
+      } catch {
+        // Proceed after timeout
+      } finally {
+        setFontsReady(true);
+        setTimeout(() => setLoaderDone(true), 220);
+      }
+    };
+
+    loadFonts();
+  }, []);
+
+  // 2. Intro drop timeline
+  useEffect(() => {
+    if (!fontsReady) return;
+    if (reducedMotion) {
+      stage.introProgress = 1;
+      stage.born = 1;
+      return;
+    }
+
+    const introObj = { v: 0 };
+    const tl = gsap.timeline();
+    tl.to(introObj, {
+      v: 1,
+      duration: 1.0,
+      ease: "power3.out",
+      onUpdate: () => {
+        stage.introProgress = introObj.v;
+      },
+      onStart: () => {
+        stage.clockVel = 0.45;
+      },
+    });
+
+    // Intro headline lines
+    const introLines = document.querySelectorAll(".intro-reveal");
+    if (introLines.length > 0) {
+      tl.fromTo(
+        introLines,
+        { yPercent: 108, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.85,
+          stagger: 0.08,
+          ease: "power3.out",
+        },
+        "-=0.4"
+      );
+    }
+
+    return () => {
+      tl.kill();
+    };
+  }, [fontsReady, reducedMotion]);
+
+  // 3. Lenis + ScrollTrigger + slot measurement + background color update
+  useEffect(() => {
+    if (!fontsReady) return;
+
+    const updateSlots = () => {
+      const slotEls = document.querySelectorAll<HTMLElement>("[data-slot]");
+      slotEls.forEach((el) => {
+        const name = el.dataset.slot as SlotName;
+        if (!name || !(name in stage.slots)) return;
+        const rect = el.getBoundingClientRect();
+        stage.slots[name] = {
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+          visible: rect.bottom > 0 && rect.top < window.innerHeight,
+        };
+      });
+    };
+
+    const applyColors = (p: number) => {
+      const choiceTintBg =
+        stage.selectedChoice !== null
+          ? CHOICES[stage.selectedChoice].bgTint
+          : null;
+      const { bg, fg, mutedFg, borderCol } = getBackgroundAtProgress(
+        p,
+        choiceTintBg
+      );
+      const docStyle = document.documentElement.style;
+      docStyle.setProperty("--bg", bg);
+      docStyle.setProperty("--fg", fg);
+      docStyle.setProperty("--muted-fg", mutedFg);
+      docStyle.setProperty("--border-col", borderCol);
+    };
+
+    updateSlots();
+    applyColors(reducedMotion ? 1 : 0);
+
+    if (reducedMotion) {
+      updateStageFromScroll(0.96);
+      window.addEventListener("resize", updateSlots);
+      return () => window.removeEventListener("resize", updateSlots);
+    }
+
+    // Lenis inertia (lerp 0.11)
+    const lenis = new Lenis({
+      lerp: 0.11,
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on("scroll", () => {
+      ScrollTrigger.update();
+      updateSlots();
+    });
+
+    const tickerFn = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tickerFn);
+    gsap.ticker.lagSmoothing(0);
+
+    // Master ScrollTrigger driving stage.p
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: rootRef.current,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        onUpdate: (self) => {
+          const prevP = stage.p;
+          const nextP = self.progress;
+          stage.vel = nextP - prevP;
+          updateStageFromScroll(nextP);
+          applyColors(nextP);
+          updateSlots();
+
+          // Halftone transitions at 4->5 (~0.62) and 5->6 (~0.82)
+          if (prevP < 0.618 && nextP >= 0.618 && lastHalftoneZoneRef.current !== 1) {
+            lastHalftoneZoneRef.current = 1;
+            setHalftoneKey((k) => k + 1);
+          } else if (prevP < 0.82 && nextP >= 0.82 && lastHalftoneZoneRef.current !== 2) {
+            lastHalftoneZoneRef.current = 2;
+            setHalftoneKey((k) => k + 1);
+          } else if (nextP < 0.55) {
+            lastHalftoneZoneRef.current = 0;
+          }
+        },
+      });
+
+      // Pin Chapter 3 + Chapter 4 stretch (3.2 screens)
+      const pinEl = document.getElementById("horizon-pin");
+      if (pinEl) {
+        ScrollTrigger.create({
+          trigger: pinEl,
+          start: "top top",
+          end: "+=220%",
+          pin: true,
+          scrub: true,
+        });
+      }
+
+      // Chapter 3 Spaghettify headline by characters
+      const spagEl = document.getElementById("spaghettify-headline");
+      if (spagEl) {
+        const splitChars = new SplitText(spagEl, { type: "chars,words" });
+        gsap.to(splitChars.chars, {
+          scaleY: 2.4,
+          scaleX: 0.5,
+          skewX: (i) => ((i % 2 === 0 ? 1 : -1) * 14),
+          x: (i, target) => {
+            const rect = (target as HTMLElement).getBoundingClientRect();
+            const targetX = window.innerWidth * 0.65;
+            return (targetX - rect.left) * 0.14;
+          },
+          y: (i) => Math.sin(i * 0.7) * 18,
+          opacity: 0.82,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#horizon-pin",
+            start: "top top",
+            end: "+=110%",
+            scrub: true,
+          },
+        });
+      }
+
+      // Chapter SplitText line reveals
+      const revealEls = document.querySelectorAll<HTMLElement>(".reveal-lines");
+      revealEls.forEach((el) => {
+        const split = new SplitText(el, { type: "lines" });
+        split.lines.forEach((line) => {
+          const wrapper = document.createElement("span");
+          wrapper.className = "split-mask";
+          line.parentNode?.insertBefore(wrapper, line);
+          wrapper.appendChild(line);
+        });
+
+        gsap.fromTo(
+          split.lines,
+          { yPercent: 108 },
+          {
+            yPercent: 0,
+            duration: 0.85,
+            stagger: 0.09,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 86%",
+              toggleActions: "play none none reverse",
+            },
+          }
+        );
+      });
+    }, rootRef);
+
+    window.addEventListener("resize", updateSlots);
+
+    return () => {
+      window.removeEventListener("resize", updateSlots);
+      gsap.ticker.remove(tickerFn);
+      lenis.destroy();
+      ctx.revert();
+    };
+  }, [fontsReady, reducedMotion]);
+
+  // 4. Pointer events on page root (gravity well, clock drag, click wave)
+  useEffect(() => {
+    let dragStartX = 0;
+    let dragStartAngle = 0;
+    let pointerTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const onPointerMove = (e: PointerEvent) => {
+      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+
+      stage.pointer.x = nx;
+      stage.pointer.y = ny;
+      stage.pointer.clientX = e.clientX;
+      stage.pointer.clientY = e.clientY;
+      stage.pointer.active = true;
+      stage.pointer.strength = 1;
+
+      if (pointerTimeout) clearTimeout(pointerTimeout);
+      pointerTimeout = setTimeout(() => {
+        stage.pointer.strength = 0;
+      }, 900);
+
+      if (stage.isDraggingClock) {
+        const dx = (e.clientX - dragStartX) / Math.max(window.innerWidth, 1);
+        stage.clockAngle = Math.max(-0.6, Math.min(0.6, dragStartAngle - dx * 2.4));
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+
+      // Check if near clock center for dragging
+      const dist = Math.hypot(
+        nx - stage.clockCenterNDC.x,
+        (ny - stage.clockCenterNDC.y) *
+          (window.innerHeight / Math.max(window.innerWidth, 1))
+      );
+
+      if (dist < 0.17 && (e.target as HTMLElement)?.closest("button, a, input") === null) {
+        stage.isDraggingClock = true;
+        dragStartX = e.clientX;
+        dragStartAngle = stage.clockAngle;
+        return;
+      }
+
+      // Trigger gravitational wave on click
+      stage.kick.active = true;
+      stage.kick.time = 0;
+      stage.kick.x = nx;
+      stage.kick.y = ny;
+    };
+
+    const onPointerUp = () => {
+      if (stage.isDraggingClock) {
+        stage.isDraggingClock = false;
+        stage.clockVel = -stage.clockAngle * 2.2;
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      if (pointerTimeout) clearTimeout(pointerTimeout);
+    };
+  }, []);
+
+  // 5. Choice selection with 0.7s clip-path circle color flood
+  const handleSelectChoice = useCallback(
+    (index: number, clientX?: number, clientY?: number) => {
+      const choice = CHOICES[index];
+      if (!choice) return;
+
+      const xPct =
+        clientX !== undefined
+          ? (clientX / Math.max(window.innerWidth, 1)) * 100
+          : 50;
+      const yPct =
+        clientY !== undefined
+          ? (clientY / Math.max(window.innerHeight, 1)) * 100
+          : 50;
+
+      setSelectedChoice(index);
+      stage.selectedChoice = index;
+      stage.accentHex = choice.tint;
+      stage.sunTint = choice.tint;
+      document.documentElement.style.setProperty("--accent", choice.tint);
+
+      if (!reducedMotion) {
+        setFloodState({ active: true, color: choice.bgTint, x: xPct, y: yPct });
+        setTimeout(() => {
+          const { bg, fg, mutedFg, borderCol } = getBackgroundAtProgress(
+            stage.p,
+            choice.bgTint
+          );
+          document.documentElement.style.setProperty("--bg", bg);
+          document.documentElement.style.setProperty("--fg", fg);
+          document.documentElement.style.setProperty("--muted-fg", mutedFg);
+          document.documentElement.style.setProperty("--border-col", borderCol);
+          setFloodState((prev) => ({ ...prev, active: false }));
+        }, 700);
+      }
+    },
+    [reducedMotion]
+  );
+
+  // 6. Four-quarter SVG ring handlers
+  const handleAddQuarter = (labelIndex: number) => {
+    const nextIdx = quarters.findIndex((q) => q === null);
+    if (nextIdx === -1) return;
+    const next = [...quarters];
+    next[nextIdx] = QUARTER_COLORS[labelIndex % QUARTER_COLORS.length];
+    setQuarters(next);
+  };
+
+  const handleRemoveQuarter = (slotIdx: number) => {
+    if (quarters[slotIdx] === null) return;
+    const next = [...quarters];
+    next[slotIdx] = null;
+    setQuarters(next);
+  };
+
+  const filledCount = quarters.filter(Boolean).length;
+  const plannedMinutes = filledCount * 15;
+
+  // 7. Years slider with GSAP count-up
+  const handleYearsChange = (nextYears: number) => {
+    const clamped = Math.max(1, Math.min(10, nextYears));
+    setYears(clamped);
+
+    const targetHours = clamped * 365;
+    const targetDays = targetHours / 24;
+
+    if (reducedMotion) {
+      setDisplayHours(targetHours);
+      setDisplayDays(targetDays.toFixed(1));
+      return;
+    }
+
+    gsap.to(counterObjRef.current, {
+      hours: targetHours,
+      days: targetDays,
+      duration: 0.55,
+      ease: "power3.out",
+      onUpdate: () => {
+        setDisplayHours(Math.round(counterObjRef.current.hours));
+        setDisplayDays(counterObjRef.current.days.toFixed(1));
+      },
+    });
+  };
+
+  // 8. Reserve form submit + card swing
+  const handleReserveSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setReserved(true);
+    stage.clockVel = 0.85;
+
+    if (reserveCardRef.current && !reducedMotion) {
+      gsap.fromTo(
+        reserveCardRef.current,
+        { rotation: -5, transformOrigin: "top center" },
+        {
+          rotation: 0,
+          duration: 1.4,
+          ease: "elastic.out(1, 0.35)",
+        }
+      );
+    }
+  };
+
+  const jumpTo = (selector: string) => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    if (lenisRef.current && !reducedMotion) {
+      lenisRef.current.scrollTo(el as HTMLElement);
+    } else {
+      el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+    }
+  };
+
+  const activeChoiceIdx = hoveredChoice ?? selectedChoice ?? 0;
+
+  return (
+    <div ref={rootRef} className="relative min-h-screen w-full overflow-x-clip">
+      {/* Winding the clock loader */}
+      {!loaderDone && (
+        <div
+          aria-live="polite"
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-[#060705] text-[#EFF2E8] transition-opacity duration-300 ${
+            fontsReady ? "opacity-0 pointer-events-none" : "opacity-100"
+          }`}
+        >
+          <span className="mono-label text-[#B8F200]">Winding the clock…</span>
+        </div>
+      )}
+
+      {/* Fixed WebGL Scene or No-WebGL / Reduced-Motion Fallback */}
+      {webglOk && !reducedMotion ? (
+        <SceneCanvas
+          fontsReady={fontsReady}
+          onSelectChoice={handleSelectChoice}
+        />
+      ) : (
+        <NoWebGLFallback isReducedMotion={reducedMotion} />
+      )}
+
+      {/* Halftone transition overlay */}
+      <HalftoneOverlay triggerKey={halftoneKey} />
+
+      {/* Color flood overlay for choice clicks */}
+      {floodState.active && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-20 pointer-events-none"
+          style={{
+            backgroundColor: floodState.color,
+            animation: "floodCircle 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+            clipPath: `circle(150% at ${floodState.x}% ${floodState.y}%)`,
+          }}
+        />
+      )}
+
+      <Navigation onJumpTo={jumpTo} />
+      <CustomCursor />
+
+      <main id="main-content" className="relative z-10">
+        {/* CHAPTER 1: OPENING (0 - 14.6%) */}
+        <section
+          id="opening"
+          className="min-h-[120vh] max-w-[1560px] mx-auto px-5 md:px-10 pt-28 pb-20 flex items-center"
+        >
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[61.8fr_38.2fr] gap-8 items-center">
+            {/* Phone scene slot on top */}
+            <div
+              data-slot="clock"
+              aria-hidden="true"
+              className="lg:order-2 h-[46svh] lg:h-[72vh] w-full pointer-events-none relative flex items-center justify-center"
+            >
+              <span
+                className="font-[family-name:var(--font-bodoni)] font-medium select-none pointer-events-none leading-none"
+                style={{
+                  fontSize: "clamp(12rem, 22vw, 24rem)",
+                  opacity: 0.07,
+                  color: "var(--fg)",
+                }}
+              >
+                25
+              </span>
+            </div>
+
+            {/* Text column */}
+            <div className="lg:order-1 max-w-[680px] rounded-2xl p-4 sm:p-0 bg-[var(--bg)]/85 lg:bg-transparent">
+              <p className="mono-label mb-5 intro-reveal opacity-75">
+                Drag the clock.
+              </p>
+              <h1
+                className="headline-display mb-6 intro-reveal"
+                style={{ fontSize: "var(--text-gr-5)" }}
+              >
+                You have 24 hours. <em>Today,</em> you get 25.
+              </h1>
+              <p
+                className="intro-reveal mb-8 max-w-[46ch] leading-relaxed"
+                style={{
+                  fontSize: "var(--text-gr-2)",
+                  color: "var(--muted-fg)",
+                }}
+              >
+                A quiet service that bends gravity for sixty minutes, returning
+                one unscheduled hour to the middle of your day.
+              </p>
+              <div className="intro-reveal flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => jumpTo("#squeeze")}
+                  onMouseEnter={() => {
+                    stage.hoverKind = "button";
+                  }}
+                  onMouseLeave={() => {
+                    stage.hoverKind = "default";
+                  }}
+                  className="btn-pill btn-pill-accent"
+                >
+                  <span>Claim your hour</span>
+                  <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 2: THE SQUEEZE (14.6% - 38.2%) */}
+        <section
+          id="squeeze"
+          className="min-h-[165vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+        >
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[38.2fr_61.8fr] gap-8 items-center">
+            <div
+              data-slot="hole"
+              aria-hidden="true"
+              className="h-[46svh] lg:h-[75vh] w-full pointer-events-none"
+            />
+            <div className="max-w-[660px] lg:justify-self-end rounded-2xl p-5 sm:p-0 bg-[var(--bg)]/85 lg:bg-transparent">
+              <p className="mono-label mb-5 opacity-75">01 / The squeeze</p>
+              <h2
+                className="headline-display reveal-lines mb-6"
+                style={{ fontSize: "var(--text-gr-4)" }}
+              >
+                By the time the day is <em>yours,</em> it&apos;s over.
+              </h2>
+              <p
+                className="reveal-lines leading-relaxed max-w-[46ch]"
+                style={{
+                  fontSize: "var(--text-gr-2)",
+                  color: "var(--muted-fg)",
+                }}
+              >
+                Sleep, commute, meetings, chores, screens. Twenty-four marks
+                pulled inward by the weight of an ordinary Tuesday until
+                nothing remains on the dial.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 3 + 4: THE HORIZON & THE 25TH HOUR (38.2% - 70%, pinned 3.2 screens) */}
+        <section
+          id="horizon-pin"
+          className="min-h-screen max-w-[1560px] mx-auto px-5 md:px-10 py-20 flex flex-col justify-center"
+        >
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[61.8fr_38.2fr] gap-8 items-center">
+            <div
+              data-slot="hole"
+              aria-hidden="true"
+              className="lg:order-2 h-[46svh] lg:h-[72vh] w-full pointer-events-none"
+            />
+
+            <div className="lg:order-1 space-y-16">
+              {/* Chapter 3 */}
+              <div id="horizon" className="max-w-[660px]">
+                <p className="mono-label mb-4 opacity-75">02 / The horizon</p>
+                <h2
+                  id="spaghettify-headline"
+                  className="headline-display mb-5"
+                  style={{ fontSize: "var(--text-gr-4)" }}
+                >
+                  Near the edge of a black hole, an hour lasts <em>longer</em>{" "}
+                  than anywhere else.
+                </h2>
+                <p
+                  className="leading-relaxed max-w-[44ch]"
+                  style={{
+                    fontSize: "var(--text-gr-1)",
+                    color: "var(--muted-fg)",
+                  }}
+                >
+                  At the event horizon, the hands nearly halt. Time stretches
+                  thin enough for one mark to slip free.
+                </p>
+              </div>
+
+              {/* Chapter 4 */}
+              <div id="twenty-fifth" className="max-w-[660px]">
+                <p className="mono-label mb-4 opacity-75">03 / The 25th hour</p>
+                <h2
+                  className="headline-display reveal-lines mb-5"
+                  style={{ fontSize: "var(--text-gr-4)" }}
+                >
+                  One more hour. <em>Entirely</em> yours.
+                </h2>
+                <p
+                  className="reveal-lines leading-relaxed max-w-[44ch]"
+                  style={{
+                    fontSize: "var(--text-gr-2)",
+                    color: "var(--muted-fg)",
+                  }}
+                >
+                  Over a year that is 365 hours, more than fifteen full days.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 5: WHAT WOULD YOU DO? (70% - 82%) */}
+        <section
+          id="choices"
+          className="min-h-[120vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+        >
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[38.2fr_61.8fr] gap-8 items-center">
+            <div
+              data-slot="orbit"
+              aria-hidden="true"
+              className="hidden lg:block h-[65vh] w-full pointer-events-none"
+            />
+
+            <div className="max-w-[680px] lg:justify-self-end w-full">
+              <p className="mono-label mb-4 opacity-75">
+                04 / How would you spend it
+              </p>
+              <h2
+                className="headline-display reveal-lines mb-8"
+                style={{ fontSize: "var(--text-gr-4)" }}
+              >
+                How would you <em>spend</em> it?
+              </h2>
+
+              {/* Accessible DOM choice buttons (also acts as horizontal chip row on phones) */}
+              <div
+                className="flex lg:flex-wrap gap-3 overflow-x-auto pb-3 lg:pb-0 mb-8"
+                role="group"
+                aria-label="Ways to spend your 25th hour"
+              >
+                {CHOICES.map((choice, idx) => {
+                  const isActive = selectedChoice === idx;
+                  return (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      onClick={(e) =>
+                        handleSelectChoice(idx, e.clientX, e.clientY)
+                      }
+                      onMouseEnter={() => {
+                        setHoveredChoice(idx);
+                        stage.hoveredChoice = idx;
+                        stage.hoverKind = "button";
+                      }}
+                      onMouseLeave={() => {
+                        setHoveredChoice(null);
+                        stage.hoveredChoice = null;
+                        stage.hoverKind = "default";
+                      }}
+                      aria-pressed={isActive}
+                      className="shrink-0 px-5 h-[48px] rounded-full border-2 font-medium text-sm transition-transform duration-150 cursor-pointer flex items-center gap-2.5"
+                      style={{
+                        borderColor: "var(--border-col)",
+                        backgroundColor: isActive ? choice.tint : "var(--bg)",
+                        color: isActive ? "#14171C" : "var(--fg)",
+                        boxShadow: isActive
+                          ? "3px 3px 0 0 var(--border-col)"
+                          : "none",
+                      }}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-[#14171C]/30"
+                        style={{ backgroundColor: choice.tint }}
+                        aria-hidden="true"
+                      />
+                      <span>{choice.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Example line (#ex) with 2px accent border-left */}
+              <div
+                id="ex"
+                className="pl-5 py-2 border-l-2 transition-colors duration-200"
+                style={{
+                  borderColor:
+                    CHOICES[activeChoiceIdx]?.tint ?? "var(--accent)",
+                }}
+              >
+                <p
+                  className="font-serif italic"
+                  style={{ fontSize: "var(--text-gr-3)" }}
+                >
+                  &ldquo;{CHOICES[activeChoiceIdx]?.example}&rdquo;
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 6: FILL YOUR HOUR (82% - 93%) */}
+        <section
+          id="fill-hour"
+          className="min-h-[115vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+        >
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[61.8fr_38.2fr] gap-12 items-center">
+            <div className="max-w-[700px] space-y-10">
+              <div>
+                <p className="mono-label mb-4 opacity-75">05 / Fill your hour</p>
+                <h2
+                  className="headline-display reveal-lines mb-4"
+                  style={{ fontSize: "var(--text-gr-4)" }}
+                >
+                  Four quarters make a <em>whole</em> hour.
+                </h2>
+                <p className="mono-label" aria-live="polite">
+                  {filledCount === 4
+                    ? "Your hour is full."
+                    : `${plannedMinutes} of 60 minutes planned.`}
+                </p>
+              </div>
+
+              {/* SVG 4-quarter ring + 4 buttons */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-8">
+                <svg
+                  width="180"
+                  height="180"
+                  viewBox="0 0 180 180"
+                  role="group"
+                  aria-label="60-minute hour ring divided into four 15-minute quarters"
+                  className="shrink-0"
+                >
+                  {[0, 1, 2, 3].map((qIdx) => {
+                    const startAngle = (qIdx * 90 - 90) * (Math.PI / 180);
+                    const endAngle = ((qIdx + 1) * 90 - 90 - 6) * (Math.PI / 180);
+                    const r = 72;
+                    const cx = 90;
+                    const cy = 90;
+                    const x1 = cx + r * Math.cos(startAngle);
+                    const y1 = cy + r * Math.sin(startAngle);
+                    const x2 = cx + r * Math.cos(endAngle);
+                    const y2 = cy + r * Math.sin(endAngle);
+                    const filled = quarters[qIdx];
+
+                    return (
+                      <path
+                        key={qIdx}
+                        d={`M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`}
+                        fill="none"
+                        stroke={filled ?? "currentColor"}
+                        strokeOpacity={filled ? 1 : 0.18}
+                        strokeWidth="20"
+                        strokeLinecap="round"
+                        tabIndex={0}
+                        role="button"
+                        aria-label={
+                          filled
+                            ? `Remove quarter ${qIdx + 1}`
+                            : `Empty quarter ${qIdx + 1}`
+                        }
+                        onClick={() => handleRemoveQuarter(qIdx)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleRemoveQuarter(qIdx);
+                          }
+                        }}
+                        className="cursor-pointer transition-opacity hover:opacity-80"
+                      />
+                    );
+                  })}
+                  <text
+                    x="90"
+                    y="95"
+                    textAnchor="middle"
+                    fill="currentColor"
+                    className="font-mono text-sm"
+                  >
+                    {plannedMinutes}m
+                  </text>
+                </svg>
+
+                <div className="grid grid-cols-2 gap-3 w-full sm:w-auto">
+                  {QUARTER_LABELS.map((label, idx) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => handleAddQuarter(idx)}
+                      disabled={filledCount >= 4}
+                      className="btn-pill !h-[46px] !px-5 text-sm disabled:opacity-40"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>15m {label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Years counter (1-10) */}
+              <div className="pt-6 border-t border-[var(--border-col)]/20 space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <label htmlFor="years-slider" className="mono-label">
+                    Horizon span: {years} {years === 1 ? "year" : "years"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Decrease years"
+                      onClick={() => handleYearsChange(years - 1)}
+                      className="w-8 h-8 rounded-full border border-[var(--border-col)] flex items-center justify-center cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Increase years"
+                      onClick={() => handleYearsChange(years + 1)}
+                      className="w-8 h-8 rounded-full border border-[var(--border-col)] flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <input
+                  id="years-slider"
+                  type="range"
+                  min={1}
+                  max={10}
+                  value={years}
+                  onChange={(e) => handleYearsChange(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)] cursor-pointer"
+                />
+                <p
+                  className="font-serif"
+                  style={{ fontSize: "var(--text-gr-3)" }}
+                >
+                  {displayHours.toLocaleString()} hours gained &rarr;{" "}
+                  <em>{displayDays} full days</em>
+                </p>
+              </div>
+            </div>
+
+            <div
+              data-slot="pack"
+              aria-hidden="true"
+              className="h-[46svh] lg:h-[68vh] w-full pointer-events-none"
+            />
+          </div>
+        </section>
+
+        {/* CHAPTER 7: RESERVE (93% - 100%) */}
+        <section
+          id="reserve"
+          className="min-h-screen max-w-[1560px] mx-auto px-5 md:px-10 pt-24 pb-14 flex flex-col justify-between"
+        >
+          <div className="w-full flex flex-col items-center">
+            <p className="mono-label mb-3 opacity-75">06 / Reserve</p>
+            <div
+              data-slot="finish"
+              aria-hidden="true"
+              className="h-[46svh] lg:h-[52vh] w-full max-w-[520px] pointer-events-none"
+            />
+
+            {/* Reserve card */}
+            <div
+              ref={reserveCardRef}
+              className="relative w-full max-w-[440px] rounded-2xl border-2 border-[#B8F200] bg-[#11140E] text-[#EFF2E8] p-6 sm:p-8 shadow-[6px_6px_0_0_#B8F200]"
+            >
+              {reserved ? (
+                <div className="flex items-center gap-3 py-4">
+                  <span className="w-9 h-9 rounded-full bg-[#B8F200] text-[#0B0D09] border-2 border-[#0B0D09] flex items-center justify-center shrink-0">
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-serif text-2xl">Your hour is reserved.</p>
+                    <p className="text-sm opacity-70">
+                      We will notify you when gravity bends.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleReserveSubmit} className="space-y-4">
+                  <h2 className="headline-display text-3xl">
+                    Claim your <em>25th</em> hour.
+                  </h2>
+                  <div>
+                    <label htmlFor="reserve-email" className="mono-label block mb-2">
+                      Email address
+                    </label>
+                    <input
+                      id="reserve-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@domain.com"
+                      className="w-full h-12 px-4 rounded-xl border-2 border-[#B8F200] bg-[#060705] text-[#EFF2E8] placeholder:text-[#EFF2E8]/40"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn-pill btn-pill-accent w-full"
+                  >
+                    Reserve my hour
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+
+          <footer className="mt-16 pt-8 border-t border-[var(--border-col)]/15 text-center">
+            <p className="mono-label opacity-70">
+              The 25th Hour is a fictional service, made for a design competition.
+            </p>
+          </footer>
+        </section>
+      </main>
+
+      <style jsx global>{`
+        @keyframes floodCircle {
+          from {
+            clip-path: circle(0% at ${floodState.x}% ${floodState.y}%);
+          }
+          to {
+            clip-path: circle(150% at ${floodState.x}% ${floodState.y}%);
+          }
+        }
+      `}</style>
+    </div>
+  );
+}

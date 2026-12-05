@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  /* Acid-Lime & Obsidian editorial palette */
+  --color-paper: #EFF2E8;
+  --color-stone: #C5CEB4;
+  --color-dusk: #6B7F46;
+  --color-void: #060705;
+  --color-brass: #8E9B76;
+  --color-ember: #9CE000;
+  --color-white-hot: #F4FFD6;
+  --color-aurum: #B8F200;
+  --color-ink: #0B0D09;
+
+  /* Fonts */
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), monospace;
+  --font-bodoni: var(--font-bodoni-moda), Georgia, serif;
+
+  /* Golden ratio type scale (x1.618: 16, 26, 42, 68, 110, 178px) */
+  --text-gr-1: 1rem;
+  --text-gr-2: clamp(1.375rem, 1.2rem + 0.7vw, 1.625rem);
+  --text-gr-3: clamp(1.85rem, 1.5rem + 1.4vw, 2.625rem);
+  --text-gr-4: clamp(2.5rem, 1.8rem + 2.6vw, 4.25rem);
+  --text-gr-5: clamp(3.5rem, 2.2rem + 4.8vw, 6.875rem);
+  --text-gr-6: clamp(5.5rem, 3.2rem + 8vw, 11.125rem);
+
+  /* Fibonacci spacing */
+  --spacing-fib-1: 8px;
+  --spacing-fib-2: 13px;
+  --spacing-fib-3: 21px;
+  --spacing-fib-4: 34px;
+  --spacing-fib-5: 55px;
+  --spacing-fib-6: 89px;
+  --spacing-fib-7: 144px;
+
+  /* Easings */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-dilate: cubic-bezier(0.7, 0, 0.3, 1);
+}
+
+:root {
+  --bg: #060705;
+  --fg: #EFF2E8;
+  --accent: #B8F200;
+  --muted-fg: rgba(239, 242, 232, 0.72);
+  --border-col: #B8F200;
+  --card-bg: #11140E;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  overflow-x: clip;
+  margin: 0;
+}
+
+/* Focus ring: visible 3px */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Skip link */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 21px;
+  z-index: 100;
+  padding: 13px 21px;
+  background: var(--fg);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.skip-link:focus {
+  top: 21px;
+}
+
+/* Pill button with 2px outline and hard offset shadow */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 28px;
+  border-radius: 9999px;
+  border: 2px solid var(--border-col);
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  box-shadow: 4px 4px 0 0 var(--border-col);
+  cursor: pointer;
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    background-color 0.22s var(--ease-out),
+    color 0.22s var(--ease-out);
+}
+
+.btn-pill:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--border-col);
+}
+
+.btn-pill:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 0 var(--border-col);
+}
+
+.btn-pill-accent {
+  background-color: var(--accent);
+  color: #0B0D09;
+  border-color: #0B0D09;
+  box-shadow: 4px 4px 0 0 #0B0D09;
+}
+
+.btn-pill-accent:hover {
+  box-shadow: 6px 6px 0 0 #0B0D09;
+}
+
+/* Labels: Plex Mono 12px, uppercase, 0.09em tracking */
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* Headlines: sentence case, balanced */
+.headline-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.headline-display em {
+  font-style: italic;
+}
+
+/* SplitText mask line wrapper */
+.split-mask {
+  overflow: hidden;
+  display: block;
+}
+
+.split-line {
+  display: block;
+  will-change: transform;
+}
+
+/* Custom cursor active state on desktop */
+@media (pointer: fine) {
+  body.has-custom-cursor,
+  body.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+/* Reduced motion adjustments */
+@media (prefers-reduced-motion: reduce) {
+  .btn-pill {
+    transition: none;
+  }
+}
