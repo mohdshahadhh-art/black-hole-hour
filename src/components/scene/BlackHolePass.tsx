@@ -25,6 +25,7 @@ const BLACK_HOLE_FRAG = /* glsl */ `
   uniform float uHole;    // 0..1
   uniform float uBorn;    // 0..1
   uniform float uJet;     // 0..1
+  uniform float uHover;   // 0..1 metallic fluid hover state
   uniform float uTime;
   uniform float uProgress;
   uniform vec3 uBgColor;
@@ -35,8 +36,7 @@ const BLACK_HOLE_FRAG = /* glsl */ `
   uniform float uKickActive;
 
   const float PI = 3.14159265359;
-  const float TWO_PI = 6.28318530718;
-  const float TILT = -0.46; // ~26.3 deg Gargantua diagonal tilt
+  const float TILT = -0.46;
 
   vec2 lensUV(vec2 p, vec2 c, float te, float mass) {
     vec2 d = p - c;
@@ -67,7 +67,6 @@ const BLACK_HOLE_FRAG = /* glsl */ `
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
   }
 
-  // Smooth swirling plasma filament field
   float plasmaStream(float r, float angle, float rs, float time) {
     float logR = log(max(r / max(rs, 0.001), 0.1));
     float spiral = angle + logR * 2.4 - time * 0.35;
@@ -101,11 +100,12 @@ const BLACK_HOLE_FRAG = /* glsl */ `
     }
 
     vec3 voidCol  = vec3(0.015, 0.015, 0.025);
-    vec3 violet   = vec3(0.369, 0.294, 1.0);   // #5E4BFF
-    vec3 coral    = vec3(1.0, 0.35, 0.58);     // #FF5994
-    vec3 goldWarm = vec3(1.0, 0.82, 0.55);     // warm plasma highlights
-    vec3 cyanEdge = vec3(0.48, 0.85, 1.0);     // subtle prismatic dispersion
+    vec3 violet   = vec3(0.369, 0.294, 1.0);
+    vec3 coral    = vec3(1.0, 0.35, 0.58);
+    vec3 goldWarm = vec3(1.0, 0.82, 0.55);
+    vec3 cyanEdge = vec3(0.48, 0.85, 1.0);
     vec3 whiteHot = vec3(1.0, 0.96, 0.98);
+    vec3 chromeHi = vec3(0.92, 0.95, 1.0);
 
     float radial = length(src - uC);
     vec3 col = uBgColor * (1.0 - 0.08 * smoothstep(0.0, 0.85, radial));
@@ -118,14 +118,24 @@ const BLACK_HOLE_FRAG = /* glsl */ `
 
     if (uHole > 0.002) {
       vec2 dRaw = p - uC;
+
+      // Metallic fluid surface ripple distortion when hovering above the black hole
+      float ptrDist = length(p - uPtr);
+      float fluidWave = 0.0;
+      if (uHover > 0.005) {
+        float nFluid = noise(dRaw * 14.0 - vec2(uTime * 0.9, uTime * 0.6));
+        fluidWave = sin(length(dRaw) * 42.0 - uTime * 4.2 + nFluid * 5.0) * 0.5 + 0.5;
+        float ptrPull = exp(-ptrDist * ptrDist * 22.0);
+        dRaw += normalize(dRaw - (uPtr - uC) + 1e-5) * (nFluid - 0.5) * 0.018 * uHover * (0.5 + ptrPull);
+      }
+
       vec2 d = rotate2D(dRaw, TILT);
       float r = length(dRaw);
 
-      // Soft gravitational corona
       float corona = exp(-radial * 3.6) * 0.14 * uHole;
       col += mix(violet, coral, 0.4) * corona;
 
-      // 1. Main tilted accretion disc with continuous swirling plasma filaments
+      // 1. Main tilted accretion disc
       vec2 e = vec2(d.x, d.y / 0.20);
       float rd = length(e);
       float angle = atan(e.y, e.x);
@@ -135,54 +145,63 @@ const BLACK_HOLE_FRAG = /* glsl */ `
       float discBand = innerFade * outerFade;
 
       float stream = plasmaStream(rd, angle, rs, uTime);
-      // Strong relativistic Doppler beaming (bright approaching right/front, dimmer receding left)
       float doppler = 0.38 + 0.82 * pow(0.5 + 0.5 * cos(angle - 0.35), 1.6);
 
-      // Chromatic plasma ramp (Violet/Coral outer -> Warm Gold & White-Hot inner + subtle cyan dispersion)
       float tempT = 1.0 - smoothstep(1.2 * rs, 3.6 * rs, rd);
       vec3 discCol = mix(violet, coral, smoothstep(0.15, 0.6, tempT));
       discCol = mix(discCol, goldWarm, smoothstep(0.45, 0.82, tempT));
       discCol = mix(discCol, whiteHot, smoothstep(0.72, 1.0, tempT) * doppler);
-      // Subtle prismatic dispersion at filament edges (Image 1 look)
       discCol += cyanEdge * (1.0 - tempT) * sin(angle * 3.0 + rd * 40.0) * 0.08;
+
+      // Liquid-metal chrome sheen on disc when hovered
+      if (uHover > 0.005) {
+        float spec = pow(fluidWave, 3.0);
+        vec3 mercuryCol = mix(vec3(0.18, 0.20, 0.30), chromeHi, spec);
+        discCol = mix(discCol, mercuryCol + cyanEdge * 0.18 * spec, uHover * 0.65);
+      }
 
       float discIntensity = discBand * (0.25 + 0.95 * stream) * doppler * smoothstep(0.0, 0.22, uHole);
 
-      // 2. Relativistic lensed upper & lower arcs bending around the shadow (Image 1 Gargantua look)
-      // Upper lensed arch (far side bent over the top)
+      // 2. Relativistic lensed upper & lower arcs
       vec2 eUpper = vec2(d.x, (d.y - 0.12 * rs) / 0.88);
       float rUpper = length(eUpper);
       float upperBand = exp(-pow((rUpper - 1.28 * rs) / (0.16 * rs + 1e-4), 2.0)) * smoothstep(-0.15 * rs, 0.35 * rs, d.y);
       float upperStream = plasmaStream(rUpper, atan(eUpper.y, eUpper.x), rs, uTime * 0.8);
       vec3 upperCol = mix(coral, whiteHot, 0.65) * upperBand * (0.45 + 0.55 * upperStream) * 1.15;
 
-      // Crisp thin lower lensed arc underneath the shadow (like Image 1)
       vec2 eLower = vec2(d.x, (d.y + 0.06 * rs) / 0.96);
       float rLower = length(eLower);
       float lowerBand = exp(-pow((rLower - 1.16 * rs) / (0.045 * rs + 1e-4), 2.0)) * smoothstep(0.05 * rs, -0.35 * rs, d.y);
       vec3 lowerCol = mix(goldWarm, coral, 0.45) * lowerBand * 0.95;
 
-      // 3. Thin bright photon ring at r ~ 1.08 * rs
+      // Photon ring
       float photonBand = exp(-pow((r - 1.08 * rs) / (0.032 * rs + 1e-4), 2.0));
       vec3 photonCol = mix(whiteHot, goldWarm, 0.35) * photonBand * (0.85 + 0.45 * uBorn);
+      if (uHover > 0.005) {
+        photonCol = mix(photonCol, chromeHi * 1.5 * photonBand, uHover * 0.75);
+      }
 
-      // Composite behind-horizon disc & lensed arches
       float behindMask = smoothstep(rs * 0.88, rs * 1.12, r) + step(d.y, 0.0);
       col += discCol * discIntensity * clamp(behindMask, 0.0, 1.0) * 0.85;
       col += (upperCol + lowerCol) * smoothstep(0.0, 0.25, uHole);
 
-      // Event horizon pure black shadow for r < rs
+      // Event horizon shadow — shifts into rippling liquid mercury core on hover
       float horizonMask = 1.0 - smoothstep(rs - px, rs + px, r);
-      col = mix(col, voidCol, horizonMask);
+      vec3 horizonCol = voidCol;
+      if (uHover > 0.005) {
+        float rimFresnel = smoothstep(rs * 0.35, rs * 0.98, r);
+        float liquidSpec = pow(fluidWave, 4.0) * rimFresnel;
+        horizonCol = mix(voidCol, vec3(0.08, 0.09, 0.14) + chromeHi * liquidSpec * 0.9, uHover);
+      }
+      col = mix(col, horizonCol, horizonMask);
 
-      // Front accretion disc sweeping across the front of the black shadow (d.y < 0.06*rs)
+      // Front accretion disc
       float frontMask = smoothstep(0.10 * rs, -0.08 * rs, d.y);
       col += discCol * discIntensity * frontMask * 1.15;
 
       col += photonCol * smoothstep(0.0, 0.2, uHole);
     }
 
-    // Polar jet
     if (uJet > 0.005) {
       vec2 jd = rotate2D(p - uC, TILT);
       float coneWidth = 0.012 + abs(jd.y) * 0.055;
@@ -203,6 +222,7 @@ const PARTICLE_VERT = /* glsl */ `
   uniform vec2 uRes;
   uniform vec2 uC;
   uniform float uHole;
+  uniform float uHover;
   uniform float uTime;
   uniform float uDiffuse;
   uniform vec2 uPtr;
@@ -213,6 +233,7 @@ const PARTICLE_VERT = /* glsl */ `
 
   varying float vAlpha;
   varying float vAccent;
+  varying float vHover;
   varying vec2 vLocal;
   varying float vGlint;
 
@@ -228,30 +249,20 @@ const PARTICLE_VERT = /* glsl */ `
     float aspect = uRes.x / max(uRes.y, 1.0);
     float rs = 0.115 * uHole;
 
-    // Only a small stream (~18%) of particles are continuously sucked inward into the black hole
-    float isSucked = step(0.82, fract(aPhase * 7.13));
-    float flowCycle = fract(aSeed.z + uTime * (0.025 + 0.035 * uHole));
     float baseR = aSeed.y;
-    float suctionR = mix(baseR, mix(rs * 0.85, baseR * 0.92, 1.0 - flowCycle), uHole * isSucked);
+    float angle = aSeed.x + uTime * (0.03 + aSeed.z * 0.07);
 
-    // Spiral acceleration for the sucked stream as it nears the horizon
-    float spiralTwist = (1.0 / max(suctionR, 0.08)) * 0.32 * uHole * isSucked;
-    float angle = aSeed.x + uTime * (0.05 + aSeed.z * 0.1) + spiralTwist;
-
-    // Scroll diffusion scatter + slow regeneration
+    // Organic cosmic starfield across the screen (no suction stream)
     float scatterR = uDiffuse * (0.16 + fract(aPhase * 3.17) * 0.52);
     float scatterAng = angle + uDiffuse * sin(aPhase * 12.0 + uTime * 2.0) * 1.25;
-
-    // Flatten gently toward the tilted accretion plane as hole grows
+    float jitterR = baseR * (0.65 + fract(aPhase * 9.73) * 0.75) + scatterR;
     vec2 localPos = vec2(
-      cos(scatterAng) * (suctionR + scatterR),
-      sin(scatterAng) * (suctionR + scatterR) * mix(0.86, 0.34, uHole * 0.82)
+      cos(scatterAng) * jitterR * 1.35,
+      sin(scatterAng) * jitterR * 0.95
     );
-    localPos = rotate2D(localPos, TILT * mix(0.3, 1.0, uHole));
 
     vec2 p = uC + localPos;
 
-    // Gravitational lensing
     float te = 0.22 * uHole;
     if (uHole > 0.002) {
       vec2 d = p - uC;
@@ -260,20 +271,19 @@ const PARTICLE_VERT = /* glsl */ `
       p += normalize(d + 1e-5) * push * 0.45;
     }
 
-    // Pointer repulsion + vortex swirl
+    // Pointer repulsion + metallic fluid swirl
     if (uPtrStrength > 0.001) {
       vec2 pd = p - uPtr;
       float pr = length(pd);
-      float influence = exp(-pr * pr * 38.0) * uPtrStrength;
+      float influence = exp(-pr * pr * 34.0) * uPtrStrength;
       vec2 tangent = vec2(-pd.y, pd.x);
-      p += normalize(pd + 1e-5) * influence * 0.09;
-      p += normalize(tangent + 1e-5) * influence * 0.05;
+      p += normalize(pd + 1e-5) * influence * (0.09 + uHover * 0.05);
+      p += normalize(tangent + 1e-5) * influence * (0.05 + uHover * 0.06);
       vAccent = clamp(influence * 1.6, 0.0, 1.0);
     } else {
       vAccent = 0.0;
     }
 
-    // Click wave
     if (uKickActive > 0.5) {
       vec2 kd = p - uKickPos;
       float kr = length(kd);
@@ -286,21 +296,15 @@ const PARTICLE_VERT = /* glsl */ `
 
     vec2 finalNdc = (p / vec2(aspect, 1.0)) * 2.0;
 
-    // Fade smoothly as particle crosses event horizon & respawn at outer edge
     float distToHole = length(p - uC);
-    float horizonFade = uHole > 0.01 ? smoothstep(rs * 0.9, rs * 1.25, distToHole) : 1.0;
-    float outerRespawnFade = (uHole > 0.05 && isSucked > 0.5) ? smoothstep(0.0, 0.14, flowCycle) : 1.0;
+    float horizonFade = uHole > 0.01 ? smoothstep(rs * 0.92, rs * 1.25, distToHole) : 1.0;
     float twinkle = 0.55 + 0.45 * sin(uTime * 2.0 + aPhase);
     float diffuseFade = 1.0 - uDiffuse * 0.3;
 
-    vAlpha = (0.35 + uHole * 0.55) * horizonFade * outerRespawnFade * twinkle * diffuseFade;
+    vAlpha = (0.38 + uHole * 0.58) * horizonFade * twinkle * diffuseFade;
+    vHover = uHover;
 
-    // Stretch sucked particles gently along tangent as they spiral inward
-    vec2 tangentDir = normalize(vec2(-localPos.y, localPos.x) + 1e-5);
-    float stretch = 1.0 + uHole * isSucked * (0.28 / max(distToHole, 0.12)) * 0.45;
-    vec2 stretchedVert = position.xy + tangentDir * dot(position.xy, tangentDir) * min(stretch, 2.5);
-
-    vec2 triOffset = stretchedVert * aSize * vec2(1.0 / aspect, 1.0);
+    vec2 triOffset = position.xy * aSize * vec2(1.0 / aspect, 1.0);
     vLocal = position.xy * 260.0;
     vGlint = step(1.22, aSize);
     gl_Position = vec4(finalNdc + triOffset, 0.92, 1.0);
@@ -311,6 +315,7 @@ const PARTICLE_FRAG = /* glsl */ `
   precision mediump float;
   varying float vAlpha;
   varying float vAccent;
+  varying float vHover;
   varying vec2 vLocal;
   varying float vGlint;
   void main() {
@@ -323,10 +328,12 @@ const PARTICLE_FRAG = /* glsl */ `
     float shape = mix(smoothstep(1.1, 0.1, d), max(smoothstep(0.9, 0.05, d), spike), vGlint);
     float alpha = vAlpha * shape;
     if (alpha < 0.01) discard;
-    vec3 violet = vec3(0.369, 0.294, 1.0);  // #5E4BFF
-    vec3 pink   = vec3(1.0, 0.302, 0.553);  // #FF4D8D
-    vec3 white  = vec3(1.0, 0.949, 0.973);  // #FFF2F8
+    vec3 violet = vec3(0.369, 0.294, 1.0);
+    vec3 pink   = vec3(1.0, 0.302, 0.553);
+    vec3 white  = vec3(1.0, 0.949, 0.973);
+    vec3 chrome = vec3(0.90, 0.95, 1.0);
     vec3 col = mix(mix(violet, pink, vGlint), white, clamp(vAccent + 0.35, 0.0, 1.0));
+    col = mix(col, chrome, vHover * 0.65);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -336,6 +343,7 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
   const quadMatRef = useRef<THREE.ShaderMaterial>(null);
   const particleMatRef = useRef<THREE.ShaderMaterial>(null);
   const particleMeshRef = useRef<THREE.InstancedMesh>(null);
+  const hoverSmoothRef = useRef(0);
 
   const bgColorVec = useMemo(() => new THREE.Color(COLORS.void), []);
   const activeParticles = Math.max(2500, Math.floor(PARTICLE_COUNT * starScale));
@@ -364,7 +372,8 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       const angle = rand() * Math.PI * 2;
-      const r = 0.14 + Math.pow(rand(), 0.72) * 0.78;
+      // Wide, irregular non-circular distribution across the viewport
+      const r = 0.08 + Math.pow(rand(), 1.15) * 1.15;
       seeds[i * 3] = angle;
       seeds[i * 3 + 1] = r;
       seeds[i * 3 + 2] = rand();
@@ -387,6 +396,7 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
       uHole: { value: 0 },
       uBorn: { value: 0 },
       uJet: { value: 0 },
+      uHover: { value: 0 },
       uTime: { value: 0 },
       uProgress: { value: 0 },
       uBgColor: { value: new THREE.Color(COLORS.void) },
@@ -404,6 +414,7 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
       uRes: { value: new THREE.Vector2(1280, 720) },
       uC: { value: new THREE.Vector2(0, 0) },
       uHole: { value: 0 },
+      uHover: { value: 0 },
       uTime: { value: 0 },
       uDiffuse: { value: 0 },
       uPtr: { value: new THREE.Vector2(0, 0) },
@@ -423,6 +434,21 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
 
     const ptrX = stage.pointer.x * 0.5 * aspect;
     const ptrY = stage.pointer.y * 0.5;
+
+    // Detect pointer hovering over the black hole for metallic fluid characteristics
+    const distToHole = Math.hypot(ptrX - cX, ptrY - cY);
+    const isHoveringHole =
+      stage.hole > 0.15 && stage.pointer.active && distToHole < 0.28 * stage.hole + 0.08;
+    const targetHover = isHoveringHole ? 1 : 0;
+    hoverSmoothRef.current += (targetHover - hoverSmoothRef.current) * (1 - Math.pow(0.01, dt));
+
+    if (isHoveringHole) {
+      stage.hoverLabel = "Event horizon";
+      stage.hoverKind = "gold";
+    } else if (stage.hoverLabel === "Event horizon") {
+      stage.hoverLabel = "";
+      stage.hoverKind = "default";
+    }
 
     const scrollImpulse = Math.min(1, Math.abs(stage.vel) * 28);
     if (scrollImpulse > stage.diffuse) {
@@ -453,6 +479,7 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
       u.uHole.value = stage.hole;
       u.uBorn.value = stage.born;
       u.uJet.value = stage.jet;
+      u.uHover.value = hoverSmoothRef.current;
       u.uTime.value = t;
       u.uProgress.value = stage.p;
       u.uBgColor.value.copy(bgColorVec);
@@ -468,6 +495,7 @@ export function BlackHolePass({ starScale = 1 }: { starScale?: number }) {
       u.uRes.value.set(size.width, size.height);
       u.uC.value.set(cX, cY);
       u.uHole.value = stage.hole;
+      u.uHover.value = hoverSmoothRef.current;
       u.uTime.value = t;
       u.uDiffuse.value = stage.diffuse;
       u.uPtr.value.set(ptrX, ptrY);

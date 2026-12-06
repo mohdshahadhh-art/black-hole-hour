@@ -327,15 +327,36 @@ export function Experience() {
     };
   }, [fontsReady, reducedMotion]);
 
-  // 4. Pointer events on page root (gravity well, 3D clock drag-to-rotate, click wave)
+  // 4. Pointer events on page root (gravity well, 3D clock drag-to-rotate, astronaut hit, click wave)
   useEffect(() => {
     let lastClientX = 0;
     let lastClientY = 0;
+    let prevPtrX = 0;
+    let prevPtrY = 0;
+    let lastBumpAt = 0;
     let pointerTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const triggerAstronautHit = (dx: number, dy: number, strength = 1) => {
+      const hit = stage.astronautHit;
+      const mag = Math.hypot(dx, dy) || 1;
+      const nx = dx / mag;
+      const ny = dy / mag;
+      hit.vx += nx * 2.8 * strength;
+      hit.vy += ny * 2.8 * strength;
+      hit.vz -= 1.2 * strength;
+      hit.vrx += (Math.random() - 0.5) * 4.5 * strength;
+      hit.vry += nx * 4.2 * strength;
+      hit.vrz += -nx * 3.8 * strength;
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+
+      const moveDx = nx - prevPtrX;
+      const moveDy = ny - prevPtrY;
+      prevPtrX = nx;
+      prevPtrY = ny;
 
       stage.pointer.x = nx;
       stage.pointer.y = ny;
@@ -348,6 +369,19 @@ export function Experience() {
       pointerTimeout = setTimeout(() => {
         stage.pointer.strength = 0;
       }, 900);
+
+      // Mouse swipe/bump into the astronaut (no hover tag!)
+      const astroDist = Math.hypot(
+        nx - stage.astronautCenterNDC.x,
+        (ny - stage.astronautCenterNDC.y) *
+          (window.innerHeight / Math.max(window.innerWidth, 1))
+      );
+      const speed = Math.hypot(moveDx, moveDy);
+      const now = performance.now();
+      if (astroDist < 0.14 && speed > 0.015 && now - lastBumpAt > 180) {
+        lastBumpAt = now;
+        triggerAstronautHit(moveDx, moveDy, Math.min(1.6, speed * 26));
+      }
 
       if (stage.isDraggingClock) {
         const dx = e.clientX - lastClientX;
@@ -366,6 +400,23 @@ export function Experience() {
       clockAudio.unlock();
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+
+      // Click hit on astronaut (no tag shown)
+      const astroDist = Math.hypot(
+        nx - stage.astronautCenterNDC.x,
+        (ny - stage.astronautCenterNDC.y) *
+          (window.innerHeight / Math.max(window.innerWidth, 1))
+      );
+      if (
+        astroDist < 0.16 &&
+        (e.target as HTMLElement)?.closest("button, a, input") === null
+      ) {
+        triggerAstronautHit(
+          stage.astronautCenterNDC.x - nx || 0.2,
+          stage.astronautCenterNDC.y - ny || 0.4,
+          1.45
+        );
+      }
 
       // Check if near clock center in Act 3 for 3D rotation
       const dist = Math.hypot(

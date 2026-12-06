@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { stage } from "@/lib/stage";
 import { BlackHolePass } from "./scene/BlackHolePass";
@@ -104,7 +104,9 @@ export default function SceneCanvas({
         <BlackHolePass starScale={degraded ? 0.5 : 1} />
         <TimePlanets />
         <BrassClock fontsReady={fontsReady} />
-        <Astronaut />
+        <Suspense fallback={null}>
+          <Astronaut />
+        </Suspense>
         <OrbitingChoices onSelectChoice={onSelectChoice} />
       </Canvas>
     </div>

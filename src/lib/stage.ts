@@ -128,6 +128,21 @@ export interface StageState {
   clockVisible: number; // 0 in Act 1-2, smoothly 0->1 in Act 3
   sunCollapse: number;  // 0 = bright Sun, 1 = collapsed into Black Hole
   clockCenterNDC: { x: number; y: number };
+  astronautCenterNDC: { x: number; y: number };
+  astronautHit: {
+    ox: number;
+    oy: number;
+    oz: number;
+    vx: number;
+    vy: number;
+    vz: number;
+    rx: number;
+    ry: number;
+    rz: number;
+    vrx: number;
+    vry: number;
+    vrz: number;
+  };
   introProgress: number; // 0-1 intro drop
   introSwing: number;
   selectedChoice: number | null;
@@ -186,6 +201,21 @@ export const stage: StageState = {
   clockVisible: 0,
   sunCollapse: 0,
   clockCenterNDC: { x: -0.45, y: 0 },
+  astronautCenterNDC: { x: -0.5, y: -0.3 },
+  astronautHit: {
+    ox: 0,
+    oy: 0,
+    oz: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    rx: 0,
+    ry: 0,
+    rz: 0,
+    vrx: 0,
+    vry: 0,
+    vrz: 0,
+  },
   introProgress: 0,
   introSwing: 0,
   selectedChoice: null,
