@@ -72,7 +72,7 @@ export function Navigation({ onJumpTo }: NavigationProps) {
                 <circle cx="12" cy="12" r="9" />
                 <line ref={handRef} x1="12" y1="12" x2="12" y2="6" strokeLinecap="round" />
               </svg>
-              <span>The 25th hour</span>
+              <span>Horizon Labs · 25h</span>
             </a>
 
             <div className="hidden md:flex items-center gap-4 text-[13px] font-medium">
@@ -82,6 +82,13 @@ export function Navigation({ onJumpTo }: NavigationProps) {
                 className="hover:opacity-65 cursor-pointer"
               >
                 Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => onJumpTo("#discovery")}
+                className="hover:opacity-65 cursor-pointer"
+              >
+                Discovery
               </button>
               <button
                 type="button"

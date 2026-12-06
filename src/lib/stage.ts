@@ -349,10 +349,22 @@ export function updateStageFromScroll(p: number) {
     stage.hole = 1;
     stage.watchMorph = 1;
     stage.clockVisible = 0;
-  } else if (p < 0.76) {
-    const t = easeDilate((p - 0.64) / (0.76 - 0.64));
+  } else if (p < 0.72) {
+    const t = easeDilate((p - 0.64) / (0.72 - 0.64));
     stage.sunCollapse = 1;
     stage.hole = Math.max(0, 1 - t);
+    stage.watchMorph = 1;
+    stage.clockVisible = 0;
+  } else if (p < 0.83) {
+    // Chapter 5: Satellite unfolds its wings cleanly without overlapping the clock
+    stage.sunCollapse = 1;
+    stage.hole = 0;
+    stage.watchMorph = 1;
+    stage.clockVisible = 0;
+  } else if (p < 0.90) {
+    const t = easeOut((p - 0.83) / (0.90 - 0.83));
+    stage.sunCollapse = 1;
+    stage.hole = 0;
     stage.watchMorph = 1 - t;
     stage.clockVisible = t;
   } else {

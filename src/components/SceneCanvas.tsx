@@ -105,7 +105,9 @@ export default function SceneCanvas({
         <Suspense fallback={null}>
           <TimePlanets />
         </Suspense>
-        <BrassClock fontsReady={fontsReady} />
+        <Suspense fallback={null}>
+          <BrassClock fontsReady={fontsReady} />
+        </Suspense>
         <Suspense fallback={null}>
           <Astronaut />
         </Suspense>

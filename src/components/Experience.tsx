@@ -666,10 +666,10 @@ export function Experience() {
               className="lg:order-2 h-[42svh] lg:h-[68vh] w-full pointer-events-none"
             />
 
-            <div className="lg:order-1 max-w-[440px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
+            <div className="lg:order-1 max-w-[460px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
               <p className="mono-label mb-4 intro-reveal inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5E4BFF]/70 bg-[#0D0B1A]/60 text-[#F4F2FA]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FF4D8D]" aria-hidden="true" />
-                Scroll to bend time
+                Horizon Labs · Scroll to bend time
               </p>
               <h1
                 className="headline-display mb-4 intro-reveal"
@@ -678,15 +678,17 @@ export function Experience() {
                 24 hours. <em>Today,</em> 25.
               </h1>
               <p
-                className="intro-reveal mb-6 max-w-[34ch] leading-relaxed text-sm sm:text-base"
+                className="intro-reveal mb-6 max-w-[40ch] leading-relaxed text-sm sm:text-base"
                 style={{ color: "var(--muted-fg)" }}
               >
-                Sixty unscheduled minutes, pulled from gravity.
+                Dr. Navya Veil spent twelve years studying the edge of a black
+                hole. Time runs slow there. Horizon Labs says you can claim one
+                hour of it.
               </p>
               <div className="intro-reveal">
                 <button
                   type="button"
-                  onClick={() => jumpTo("#squeeze")}
+                  onClick={() => jumpTo("#discovery")}
                   onMouseEnter={() => {
                     stage.hoverKind = "button";
                   }}
@@ -703,10 +705,35 @@ export function Experience() {
           </div>
         </section>
 
+        {/* THE DISCOVERY — scientist, company, one-line claim */}
+        <section
+          id="discovery"
+          className="min-h-[70vh] max-w-[1560px] mx-auto px-5 md:px-10 py-16 flex items-center"
+        >
+          <div className="max-w-[440px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
+            <p className="mono-label mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5E4BFF]/60 bg-[#0D0B1A]/60 text-[#8E7BFF]">
+              00 / The discovery
+            </p>
+            <h2
+              className="headline-display reveal-lines mb-4"
+              style={{ fontSize: "var(--text-gr-3)" }}
+            >
+              Stretched time, <em>harvested.</em>
+            </h2>
+            <p
+              className="reveal-lines leading-relaxed max-w-[38ch] text-sm sm:text-base"
+              style={{ color: "var(--muted-fg)" }}
+            >
+              At Horizon Labs, Dr. Navya Veil proved an hour near a black hole
+              lasts longer than anywhere else—and built a way to hand it back.
+            </p>
+          </div>
+        </section>
+
         {/* CHAPTER 2: THE SQUEEZE (14.6% - 38.2%) — left side so Black Hole on right stays clear */}
         <section
           id="squeeze"
-          className="min-h-[155vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
+          className="min-h-[145vh] max-w-[1560px] mx-auto px-5 md:px-10 py-24 flex items-center"
         >
           <div className="w-full grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-center">
             <div className="max-w-[420px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
@@ -717,7 +744,7 @@ export function Experience() {
                 className="headline-display reveal-lines mb-4"
                 style={{ fontSize: "var(--text-gr-3)" }}
               >
-                The day ends before it&apos;s <em>yours.</em>
+                The day gets <em>swallowed</em> before it&apos;s yours.
               </h2>
               <p
                 className="reveal-lines leading-relaxed max-w-[34ch] text-sm sm:text-base"
@@ -734,7 +761,7 @@ export function Experience() {
           </div>
         </section>
 
-        {/* CHAPTER 3 + 4: THE HORIZON & THE 25TH HOUR — left side, compact */}
+        {/* CHAPTER 3 + 4: HOW IT WORKS (THE HORIZON) & WHY YOU SHOULD CARE (THE 25TH HOUR) */}
         <section
           id="horizon-pin"
           className="min-h-screen max-w-[1560px] mx-auto px-5 md:px-10 py-20 flex flex-col justify-center"
@@ -747,42 +774,43 @@ export function Experience() {
             />
 
             <div className="lg:order-1 space-y-12 max-w-[440px] drop-shadow-[0_2px_18px_rgba(5,5,10,0.92)]">
-              {/* Chapter 3 */}
+              {/* Chapter 3: How it works */}
               <div id="horizon">
                 <p className="mono-label mb-3 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5E4BFF]/60 bg-[#0D0B1A]/60 text-[#8E7BFF]">
-                  02 / The horizon
+                  02 / How it works
                 </p>
                 <h2
                   id="spaghettify-headline"
                   className="headline-display mb-3"
                   style={{ fontSize: "var(--text-gr-3)" }}
                 >
-                  At the edge, an hour lasts <em>longer.</em>
+                  Time slows at the <em>edge.</em>
                 </h2>
                 <p
-                  className="leading-relaxed max-w-[32ch] text-sm sm:text-base"
+                  className="leading-relaxed max-w-[34ch] text-sm sm:text-base"
                   style={{ color: "var(--muted-fg)" }}
                 >
-                  Time dilates. One hour slips free.
+                  At the black hole&apos;s horizon, clock hands nearly halt—and
+                  one stretched hour is released.
                 </p>
               </div>
 
-              {/* Chapter 4 */}
+              {/* Chapter 4: The 25th hour / Why you should care */}
               <div id="twenty-fifth">
                 <p className="mono-label mb-3 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#FF4D8D]/60 bg-[#0D0B1A]/60 text-[#FF6B9D]">
-                  03 / The 25th hour
+                  03 / Why you should care
                 </p>
                 <h2
                   className="headline-display reveal-lines mb-3"
                   style={{ fontSize: "var(--text-gr-3)" }}
                 >
-                  One hour. <em>Yours.</em>
+                  One hour breaks <em>free.</em>
                 </h2>
                 <p
-                  className="reveal-lines leading-relaxed max-w-[32ch] text-sm sm:text-base"
+                  className="reveal-lines leading-relaxed max-w-[34ch] text-sm sm:text-base"
                   style={{ color: "var(--muted-fg)" }}
                 >
-                  365 hours a year. Fifteen full days returned.
+                  365 hours a year, more than fifteen full days returned to you.
                 </p>
               </div>
             </div>
@@ -1108,9 +1136,16 @@ export function Experience() {
             </div>
           </div>
 
-          <footer className="mt-16 pt-8 border-t border-[var(--border-col)]/15 text-center">
+          <footer className="mt-16 pt-8 border-t border-[var(--border-col)]/25 space-y-4 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mono-label text-[#F4F2FA]">
+              <span>Team: we will win</span>
+              <span className="text-[#FF4D8D]">ID: 018</span>
+              <span>Leader: Mohammed Shahad</span>
+              <span>Member: Navya</span>
+            </div>
             <p className="mono-label opacity-70">
-              The 25th Hour is a fictional service, made for a design competition.
+              The 25th Hour by Horizon Labs is a fictional service, made for a
+              design competition.
             </p>
           </footer>
         </section>
