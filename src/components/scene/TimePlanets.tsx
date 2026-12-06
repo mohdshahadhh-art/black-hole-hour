@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { useAnimations, useGLTF } from "@react-three/drei";
 import { stage } from "@/lib/stage";
 
 const RING_STREAM_COUNT = 1100;
@@ -28,31 +29,6 @@ function makeTex(draw: (ctx: CanvasRenderingContext2D, size: number) => void): T
   tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;
   return tex;
-}
-
-function makeRealSunTexture() {
-  return makeTex((ctx, size) => {
-    const grad = ctx.createRadialGradient(256, 256, 15, 256, 256, 256);
-    grad.addColorStop(0, "#FFFBE6");
-    grad.addColorStop(0.45, "#FFB830");
-    grad.addColorStop(0.85, "#E85408");
-    grad.addColorStop(1, "#A82400");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-
-    const rand = seededRand(101);
-    for (let i = 0; i < 700; i++) {
-      const x = rand() * size;
-      const y = rand() * size;
-      const r = 4 + rand() * 24;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const hot = rand() > 0.42;
-      g.addColorStop(0, hot ? "rgba(255,248,205,0.34)" : "rgba(155,32,0,0.32)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  });
 }
 
 function makeMercuryTexture() {
@@ -293,8 +269,8 @@ const PLANETS: PlanetDef[] = [
 
 export function TimePlanets() {
   const systemRef = useRef<THREE.Group>(null);
-  const sunRef = useRef<THREE.Mesh>(null);
-  const sunMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const sunRef = useRef<THREE.Group>(null);
+  const sunAnimRef = useRef<THREE.Group>(null);
   const coronaMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const lightRef = useRef<THREE.PointLight>(null);
   const planetRefs = useRef<Array<THREE.Group | null>>([]);
@@ -304,12 +280,69 @@ export function TimePlanets() {
   const dummyRef = useRef(new THREE.Object3D());
   const projVecRef = useRef(new THREE.Vector3());
 
-  const { solarTex, planetTextures, saturnRingTex, uranusRingTex } = useMemo(() => {
+  const sunGltf = useGLTF("/models/sun.glb");
+  const { actions: sunActions } = useAnimations(sunGltf.animations, sunAnimRef);
+
+  const { sunScene, sunScale, sunOffset, sunMaterials } = useMemo(() => {
+    const clone = sunGltf.scene.clone(true);
+    const mats: THREE.Material[] = [];
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        if (Array.isArray(mesh.material)) {
+          mesh.material = mesh.material.map((m) => {
+            const c = m.clone();
+            c.transparent = true;
+            mats.push(c);
+            return c;
+          });
+        } else if (mesh.material) {
+          const c = mesh.material.clone();
+          c.transparent = true;
+          mats.push(c);
+          mesh.material = c;
+        }
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    const scale = 3.7 / maxDim;
+
+    return {
+      sunScene: clone,
+      sunScale: scale,
+      sunOffset: new THREE.Vector3(
+        -center.x * scale,
+        -center.y * scale,
+        -center.z * scale
+      ),
+      sunMaterials: mats,
+    };
+  }, [sunGltf.scene]);
+
+  useEffect(() => {
+    const firstKey = Object.keys(sunActions)[0];
+    if (firstKey && sunActions[firstKey]) {
+      sunActions[firstKey]?.reset().fadeIn(0.4).play();
+    }
+    return () => {
+      if (firstKey && sunActions[firstKey]) {
+        sunActions[firstKey]?.fadeOut(0.3);
+      }
+    };
+  }, [sunActions]);
+
+  const { planetTextures, saturnRingTex, uranusRingTex } = useMemo(() => {
     if (typeof document === "undefined") {
-      return { solarTex: null, planetTextures: [], saturnRingTex: null, uranusRingTex: null };
+      return { planetTextures: [], saturnRingTex: null, uranusRingTex: null };
     }
     return {
-      solarTex: makeRealSunTexture(),
       planetTextures: [
         makeMercuryTexture(),
         makeVenusTexture(),
@@ -327,12 +360,12 @@ export function TimePlanets() {
 
   useEffect(() => {
     return () => {
-      solarTex?.dispose();
       planetTextures.forEach((t) => t.dispose());
       saturnRingTex?.dispose();
       uranusRingTex?.dispose();
+      sunMaterials.forEach((m) => m.dispose());
     };
-  }, [solarTex, planetTextures, saturnRingTex, uranusRingTex]);
+  }, [planetTextures, saturnRingTex, uranusRingTex, sunMaterials]);
 
   const streamSeeds = useMemo(() => {
     const rand = seededRand(2026);
@@ -388,7 +421,9 @@ export function TimePlanets() {
       sunRef.current.scale.setScalar(Math.max(0.01, 0.15 + sunLife * 0.85));
       sunRef.current.visible = sunLife > 0.02;
     }
-    if (sunMatRef.current) sunMatRef.current.opacity = sunLife;
+    sunMaterials.forEach((m) => {
+      m.opacity = sunLife;
+    });
     if (coronaMatRef.current) coronaMatRef.current.opacity = 0.34 * sunLife;
     if (lightRef.current) lightRef.current.intensity = 135 * sunLife;
 
@@ -437,11 +472,16 @@ export function TimePlanets() {
       <pointLight ref={lightRef} position={[0, 0, 1.5]} intensity={135} distance={38} decay={1.2} color="#FFF4DC" />
       <ambientLight intensity={0.16} color="#4A5478" />
 
-      {/* Blazing Realistic Sun on the LEFT */}
-      <mesh ref={sunRef} position={[0, 0, 0]}>
-        <sphereGeometry args={[1.85, 48, 48]} />
-        <meshBasicMaterial ref={sunMatRef} map={solarTex} color="#FFFFFF" transparent opacity={1} />
-      </mesh>
+      {/* Real 3D Sun GLB on the LEFT */}
+      <group ref={sunRef} position={[0, 0, 0]}>
+        <group ref={sunAnimRef}>
+          <primitive
+            object={sunScene}
+            scale={sunScale}
+            position={[sunOffset.x, sunOffset.y, sunOffset.z]}
+          />
+        </group>
+      </group>
       <mesh position={[0, 0, -0.1]}>
         <ringGeometry args={[1.82, 2.75, 64]} />
         <meshBasicMaterial
@@ -545,3 +585,5 @@ export function TimePlanets() {
     </group>
   );
 }
+
+useGLTF.preload("/models/sun.glb");

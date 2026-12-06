@@ -102,7 +102,9 @@ export default function SceneCanvas({
       >
         <PerformanceMonitor onDegrade={() => setDegraded(true)} />
         <BlackHolePass starScale={degraded ? 0.5 : 1} />
-        <TimePlanets />
+        <Suspense fallback={null}>
+          <TimePlanets />
+        </Suspense>
         <BrassClock fontsReady={fontsReady} />
         <Suspense fallback={null}>
           <Astronaut />
